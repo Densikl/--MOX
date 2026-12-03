@@ -1,0 +1,26 @@
+# Glossary
+
+Terms used in code, issues and docs. Use these words, not synonyms.
+
+| Term | Meaning | Avoid |
+|---|---|---|
+| **Run** | One playthrough from the first message to the end screen (~5 min). | game, session, level |
+| **Workday** | The fixed sequence of slots that makes up a run. | story, campaign |
+| **Slot** | A position in the workday with a fixed type (estimate, agent review, incident…). | stage, step |
+| **Scene** | The content filling a slot: messages, choices, deltas, true-story card. | level, chapter |
+| **Decision** | A single player choice inside a scene. | move, answer |
+| **Choice** | One option the player can pick in a decision; carries stat deltas and optional flags. | option, button |
+| **Stat** | One of Quality, Velocity, Trust, Energy. | meter, attribute |
+| **Delta** | The change a choice applies to a stat. | effect, score |
+| **Flag** | A boolean recorded by a choice (e.g. merged a bad PR, trusted the incident commander); drives consequence scenes, caps and the CTO ending. | event, trigger |
+| **Grade** | The end result: Junior, Middle, Senior, Staff, or CTO. | rank, level |
+| **Gate** | The minimum every stat must reach for a grade. | threshold (use "threshold" only for the average) |
+| **Cap** | A flag that limits the maximum grade regardless of stats (e.g. approved `rm -rf ~/`, Energy at 0). | penalty |
+| **CTO ending** | Secret grade: Staff-level stats plus the required leadership flags. | |
+| **Agent review** | A scene where the player reviews AI-agent output using spot-the-bug. | PR scene |
+| **Spot-the-bug** | Mechanic: tap the suspicious diff line(s), then choose an action. | |
+| **Planted bug** | The deliberate mistake in an agent's diff the player should find. | |
+| **Consequence scene** | A conditional scene that appears only when a flag is set. | |
+| **True-story card** | Card shown after a decision, linking the real incident it's based on. | fact card |
+| **Agent** | The single named, over-confident AI coding agent character. | bot, AI |
+| **Incident commander** | The senior teammate's role during the night outage. | |
