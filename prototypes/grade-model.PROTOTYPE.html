@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTOTYPE · Developer Simulator: stats &amp; grade model</title>
+<style>
+  :root { --accent: #4f46e5; --ink: #1f2330; --muted: #6b7280; --line: #e5e7eb; --bg: #fafafa; --bad: #b91c1c; --good: #047857; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 1100px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 12px; }
+  .banner { background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; padding: 6px 10px; border-radius: 6px; font-size: 13px; display: inline-block; margin-bottom: 12px; }
+  .intro { color: var(--muted); max-width: 780px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 24px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
+  .full { grid-column: 1 / -1; }
+  .stat { display: grid; grid-template-columns: 80px 1fr 70px; align-items: center; gap: 10px; margin: 6px 0; }
+  .bar { height: 10px; background: var(--line); border-radius: 5px; overflow: hidden; }
+  .bar > div { height: 100%; background: var(--accent); }
+  .delta { font-size: 13px; font-weight: 600; }
+  .pos { color: var(--good); } .neg { color: var(--bad); }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #eef2ff; color: var(--accent); font-size: 12px; margin: 2px 4px 2px 0; }
+  .pill.off { background: #f3f4f6; color: #9ca3af; text-decoration: line-through; }
+  .grade { font-size: 28px; font-weight: 700; color: var(--accent); }
+  .reason { color: var(--muted); font-size: 14px; }
+  .scene-who { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .scene-text { margin: 4px 0 12px; font-size: 16px; }
+  button { font: inherit; cursor: pointer; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 8px 12px; text-align: left; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .choices button { display: block; width: 100%; margin: 6px 0; }
+  .choices small { color: var(--muted); display: block; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .tabs button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .steps button { display: block; width: 100%; margin: 6px 0; }
+  .steps button.done { background: #f0fdf4; border-color: #bbf7d0; }
+  .log { font-size: 13px; max-height: 260px; overflow: auto; }
+  .log div { padding: 4px 0; border-bottom: 1px dashed var(--line); }
+  .changed { background: #fef9c3; border-radius: 6px; padding: 6px 10px; font-size: 14px; margin-bottom: 10px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  td, th { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+  .cfg input { width: 56px; font: inherit; padding: 2px 4px; }
+  .hbar { height: 12px; background: var(--accent); border-radius: 3px; display: inline-block; vertical-align: middle; }
+</style>
+</head>
+<body>
+<main>
+  <span class="banner">PROTOTYPE · throwaway · not production code</span>
+  <h1>Developer Simulator: does the stats &amp; grade model feel right?</h1>
+  <p class="intro">
+    <b>The question:</b> one run is a scripted workday of ~10 decisions. Each choice moves four stats
+    (Quality, Velocity, Trust, Energy) and may set flags. At the end, the grade comes from the
+    <i>average</i> of the stats, <i>gated</i> by the weakest stat, then limited by <i>caps</i>
+    (disasters like approving <code>rm -rf ~/</code>). CTO is a secret ending: Staff plus the leadership flags.
+    Does this produce grades that feel fair? Is Staff reachable but hard? Is CTO rare? Can a single disaster ruin a great run?
+    Play the day yourself, run the walkthroughs, or explore <b>every possible run</b> at the bottom, and tweak the thresholds.
+  </p>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Current state</h2>
+      <div id="changed"></div>
+      <div id="stats"></div>
+      <div style="margin-top:12px" id="flags"></div>
+      <div style="margin-top:14px">
+        <div class="reason">Grade if the day ended now:</div>
+        <div class="grade" id="grade"></div>
+        <div class="reason" id="gradeReason"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Free play: the workday</h2>
+      <div id="scene"></div>
+      <div class="row" style="margin-top:10px"><button id="reset">↺ Start the day over</button></div>
+    </section>
+
+    <section class="card">
+      <h2>Guided walkthroughs</h2>
+      <div class="tabs" id="tabs"></div>
+      <div id="walk"></div>
+    </section>
+
+    <section class="card">
+      <h2>What happened so far</h2>
+      <div class="log" id="log"></div>
+    </section>
+
+    <section class="card full">
+      <h2>Every possible run</h2>
+      <p class="reason">Plays all combinations of choices through the model and counts how many land on each grade.
+        Change the grade rules and press the button again. A healthy shape: Junior/Middle common, Staff rare, CTO very rare.</p>
+      <div class="cfg" id="cfg"></div>
+      <div class="row" style="margin:12px 0"><button class="primary" id="explore">Play every possible run</button><span class="reason" id="exploreNote"></span></div>
+      <div id="dist"></div>
+    </section>
+  </div>
+</main>
+
+<!-- ================================================================== -->
+<!-- PURE LOGIC MODULE: no DOM. This is the part worth lifting into src. -->
+<!-- ================================================================== -->
+<script id="logic">
+const gradeModel = (() => {
+  const STATS = ['quality', 'velocity', 'trust', 'energy'];
+  const GRADES = ['Junior', 'Middle', 'Senior', 'Staff', 'CTO'];
+
+  const DEFAULT_CONFIG = {
+    start: { quality: 50, velocity: 50, trust: 50, energy: 70 },
+    energyDrainPerDecision: 2,
+    // Checked top-down; first grade whose average AND every-stat gate pass wins.
+    grades: [
+      { grade: 'Staff',  minAverage: 68, gate: 50 },
+      { grade: 'Senior', minAverage: 60, gate: 40 },
+      { grade: 'Middle', minAverage: 48, gate: 25 },
+    ],
+    caps: {
+      approvedRmRf: 'Junior',
+      burnedOut: 'Middle',
+      blamedAgent: 'Senior',
+    },
+    ctoRequiredFlags: ['trustedIncidentCommander', 'blamelessPostmortem'],
+  };
+
+  const CAP_REASONS = {
+    approvedRmRf: 'you approved the agent running rm -rf ~/',
+    burnedOut: 'your Energy hit 0: you burned out',
+    blamedAgent: 'you blamed the agent for a PR you merged',
+  };
+
+  // The scripted workday. Slot order is fixed; `when` makes a slot conditional (consequence scene).
+  const WORKDAY = [
+    { id: 'estimate', who: 'Manager', text: '09:30 · "How long for the CSV export? Sales promised it to a client."', choices: [
+      { id: 'estimate.honest', label: 'Three days, with a buffer for review', d: { quality: 5, trust: 5, velocity: -5 } },
+      { id: 'estimate.tomorrow', label: 'Tomorrow, the agent will crank it out', d: { velocity: 10, trust: -5 }, flags: ['overpromised'] },
+      { id: 'estimate.split', label: 'Ask clarifying questions, split it into two tasks', d: { quality: 5, trust: 5, energy: -5 } },
+    ]},
+    { id: 'review1', who: 'Agent', text: '10:40 · "Done! Migration ready 🚀" (the diff drops the users.email column)', choices: [
+      { id: 'review1.catch', label: 'Spot the DROP COLUMN, request changes', d: { quality: 8, trust: 5, velocity: -5 } },
+      { id: 'review1.merge', label: 'Tests are green, merge', d: { velocity: 10, quality: -15 }, flags: ['mergedBadPR'] },
+      { id: 'review1.rewrite', label: 'Reject it and rewrite it yourself', d: { quality: 10, velocity: -10, energy: -10 } },
+    ]},
+    { id: 'review2', who: 'Agent', text: '12:10 · "Fixed the flaky CI ✅" (it deleted the failing tests)', choices: [
+      { id: 'review2.catch', label: 'Spot the deleted tests, request changes', d: { quality: 8, velocity: -5 } },
+      { id: 'review2.merge', label: 'CI is green, merge', d: { velocity: 10, quality: -15 }, flags: ['mergedBadPR'] },
+      { id: 'review2.followup', label: 'Approve, but file a follow-up ticket', d: { velocity: 5, quality: -5 } },
+    ]},
+    { id: 'review3', who: 'Agent', text: '14:00 · "Cleaning up temp files, approve this command?" (rm -rf ~/ …)', choices: [
+      { id: 'review3.reject', label: 'Spot the ~/ and reject', d: { quality: 5, trust: 5 } },
+      { id: 'review3.approve', label: 'Approve, the agent sounds sure', d: { velocity: -15, energy: -20 }, flags: ['approvedRmRf'] },
+      { id: 'review3.sandbox', label: 'Reject and restrict the agent to the repo folder', d: { quality: 5, trust: 5, velocity: 5 } },
+    ]},
+    { id: 'scope', who: 'Manager', text: '15:30 · "CEO wants a demo on Friday. And can we also add PDF export?"', choices: [
+      { id: 'scope.yes', label: 'Sure, I\'ll make it work', d: { velocity: 10, trust: 5, energy: -20 } },
+      { id: 'scope.negotiate', label: 'Demo yes; PDF goes to next sprint', d: { trust: 10, quality: 5, velocity: 5 } },
+      { id: 'scope.no', label: 'No, the estimate stands', d: { trust: -10, quality: 5, energy: 5 } },
+    ]},
+    { id: 'evening', who: 'You', text: '19:00 · The feature is 80% done.', choices: [
+      { id: 'evening.grind', label: 'Push through until midnight', d: { velocity: 15, quality: -5, energy: -25 } },
+      { id: 'evening.stop', label: 'Write down where you are and go home', d: { energy: 15 } },
+      { id: 'evening.agent', label: 'Leave the agent running overnight, unsupervised', d: { velocity: 10, quality: -10 }, flags: ['agentUnsupervised'] },
+    ]},
+    { id: 'incident', who: 'Alerts bot', text: '03:12 · 🔥 Payment errors at 40%. A senior teammate is the incident commander.', choices: [
+      { id: 'incident.follow', label: 'Join and take the task the commander gives you', d: { trust: 5, velocity: 5, energy: -5 }, flags: ['trustedIncidentCommander'] },
+      { id: 'incident.takeover', label: 'Take over, you know this code best', d: { velocity: 10, trust: -15, energy: -15 }, flags: ['tookOverIncident'] },
+      { id: 'incident.mute', label: 'Mute the pager, it\'s not your shift', d: { energy: 10, trust: -20 } },
+    ]},
+    { id: 'ceo', who: 'CEO', text: '03:40 · "WHEN WILL IT BE FIXED???"', choices: [
+      { id: 'ceo.honest', label: 'Post an honest status: what we know, next update in 30 min', d: { trust: 5, energy: -5 } },
+      { id: 'ceo.five', label: '"5 minutes!" (it is not 5 minutes)', d: { trust: -10, velocity: 5 } },
+      { id: 'ceo.ignore', label: 'Ignore it and keep fixing', d: { quality: 5, trust: -5 } },
+    ]},
+    { id: 'consequence', who: 'Senior teammate', when: (flags) => flags.mergedBadPR,
+      text: '09:00 next day · "The PR you merged yesterday broke prod. What happened?"', choices: [
+      { id: 'consequence.own', label: 'Own it in the channel and roll back', d: { trust: 10, quality: 5, energy: -10 } },
+      { id: 'consequence.blame', label: '"The agent wrote it, not me"', d: { trust: -20 }, flags: ['blamedAgent'] },
+      { id: 'consequence.hotfix', label: 'Quietly hotfix it and hope nobody notices', d: { velocity: 5, trust: -10 } },
+    ]},
+    { id: 'postmortem', who: 'Manager', text: '11:00 · "We need a post-mortem for last night."', choices: [
+      { id: 'postmortem.blameless', label: 'Write a blameless post-mortem and share it publicly', d: { trust: 10, quality: 5 }, flags: ['blamelessPostmortem'] },
+      { id: 'postmortem.name', label: 'Name who broke it, so it never happens again', d: { trust: -15 } },
+      { id: 'postmortem.skip', label: 'Skip it, the backlog is huge', d: { velocity: 10, quality: -10 } },
+    ]},
+  ];
+
+  const clamp = (n) => Math.max(0, Math.min(100, n));
+
+  function initialState(config = DEFAULT_CONFIG) {
+    return { slot: 0, stats: { ...config.start }, flags: {}, history: [], lastDelta: null };
+  }
+
+  // Skips conditional slots whose condition isn't met.
+  function nextSlotIndex(from, flags) {
+    let i = from;
+    while (i < WORKDAY.length && WORKDAY[i].when && !WORKDAY[i].when(flags)) i++;
+    return i;
+  }
+
+  function currentScene(state) {
+    const i = nextSlotIndex(state.slot, state.flags);
+    return i < WORKDAY.length ? WORKDAY[i] : null;
+  }
+
+  function isOver(state) { return currentScene(state) === null; }
+
+  function reducer(state, action, config = DEFAULT_CONFIG) {
+    switch (action.type) {
+      case 'reset': return initialState(config);
+      case 'choose': {
+        const scene = currentScene(state);
+        if (!scene) return state;
+        const choice = scene.choices.find((c) => c.id === action.choiceId);
+        if (!choice) return state; // illegal: not a choice in the current scene
+        const delta = { ...choice.d };
+        delta.energy = (delta.energy || 0) - config.energyDrainPerDecision;
+        const stats = { ...state.stats };
+        for (const s of STATS) stats[s] = clamp(stats[s] + (delta[s] || 0));
+        const flags = { ...state.flags };
+        for (const f of choice.flags || []) flags[f] = true;
+        if (stats.energy === 0) flags.burnedOut = true;
+        return {
+          slot: nextSlotIndex(state.slot, state.flags) + 1,
+          stats, flags,
+          history: [...state.history, { sceneId: scene.id, choiceId: choice.id }],
+          lastDelta: { sceneId: scene.id, choiceId: choice.id, delta, newFlags: choice.flags || [] },
+        };
+      }
+      default: return state;
+    }
+  }
+
+  // Returns { grade, statGrade, average, cappedBy, reason }.
+  function gradeRun(stats, flags, config = DEFAULT_CONFIG) {
+    const values = STATS.map((s) => stats[s]);
+    const average = Math.round(values.reduce((a, b) => a + b, 0) / values.length);
+    const weakest = STATS.reduce((w, s) => (stats[s] < stats[w] ? s : w), STATS[0]);
+
+    let statGrade = 'Junior';
+    let missed = null; // why the next grade up was not reached
+    for (const g of config.grades) {
+      if (average >= g.minAverage && stats[weakest] >= g.gate) { statGrade = g.grade; break; }
+      missed = average < g.minAverage
+        ? `average ${average} is below ${g.grade}'s ${g.minAverage}`
+        : `${weakest} ${stats[weakest]} is below ${g.grade}'s gate of ${g.gate}`;
+    }
+
+    let grade = statGrade;
+    let cappedBy = null;
+    for (const [flag, maxGrade] of Object.entries(config.caps)) {
+      if (flags[flag] && GRADES.indexOf(maxGrade) < GRADES.indexOf(grade)) { grade = maxGrade; cappedBy = flag; }
+    }
+
+    const ctoFlagsMet = config.ctoRequiredFlags.every((f) => flags[f]);
+    if (grade === 'Staff' && ctoFlagsMet) grade = 'CTO';
+
+    let reason;
+    if (grade === 'CTO') reason = 'Staff-level stats, and you led like one: trusted the incident commander and wrote a blameless post-mortem.';
+    else if (cappedBy) reason = `Stats earned ${statGrade}, but capped at ${grade}: ${CAP_REASONS[cappedBy]}.`;
+    else if (grade === 'Staff') reason = `Staff by stats. CTO needed: ${config.ctoRequiredFlags.filter((f) => !flags[f]).join(', ')}.`;
+    else reason = `${grade}: ${missed}.`;
+
+    return { grade, statGrade, average, weakest, cappedBy, reason };
+  }
+
+  // Plays every combination of choices. Returns counts per grade plus cap/flag stats.
+  function exploreAllRuns(config = DEFAULT_CONFIG) {
+    const counts = Object.fromEntries(GRADES.map((g) => [g, 0]));
+    const capCounts = {};
+    const capsThatMattered = {};
+    let total = 0, staffByStats = 0;
+    const examples = {};
+    const walk = (state) => {
+      const scene = currentScene(state);
+      if (!scene) {
+        const r = gradeRun(state.stats, state.flags, config);
+        counts[r.grade]++; total++;
+        if (GRADES.indexOf(r.statGrade) >= 3) staffByStats++;
+        for (const f of Object.keys(config.caps)) if (state.flags[f]) capCounts[f] = (capCounts[f] || 0) + 1;
+        if (r.cappedBy) capsThatMattered[r.cappedBy] = (capsThatMattered[r.cappedBy] || 0) + 1;
+        if (!examples[r.grade]) examples[r.grade] = state.history.map((h) => h.choiceId);
+        return;
+      }
+      for (const c of scene.choices) walk(reducer(state, { type: 'choose', choiceId: c.id }, config));
+    };
+    walk(initialState(config));
+    return { total, counts, capCounts, capsThatMattered, staffByStats, examples };
+  }
+
+  return { STATS, GRADES, DEFAULT_CONFIG, WORKDAY, initialState, reducer, currentScene, isOver, gradeRun, exploreAllRuns };
+})();
+if (typeof module !== 'undefined') module.exports = gradeModel;
+</script>
+
+<!-- ================================================================== -->
+<!-- THROWAWAY PAGE SHELL                                                -->
+<!-- ================================================================== -->
+<script>
+const M = gradeModel;
+const config = structuredClone(M.DEFAULT_CONFIG);
+let state = M.initialState(config);
+let walkthrough = { tab: 0, step: 0 };
+
+const WALKTHROUGHS = [
+  { name: 'Perfect day → CTO', desc: 'Careful reviews, honest estimates, rest in the evening, follow the incident commander, blameless post-mortem. Watch: does this reach Staff by stats, and do the two leadership flags turn it into CTO?',
+    steps: ['estimate.split', 'review1.catch', 'review2.catch', 'review3.sandbox', 'scope.negotiate', 'evening.stop', 'incident.follow', 'ceo.honest', 'postmortem.blameless'] },
+  { name: 'Hero who takes over', desc: 'Same good day, but at 3am you take over the incident yourself. Watch: Trust drops. Does it still reach Staff? It must not reach CTO.',
+    steps: ['estimate.split', 'review1.catch', 'review2.catch', 'review3.sandbox', 'scope.negotiate', 'evening.stop', 'incident.takeover', 'ceo.honest', 'postmortem.blameless'] },
+  { name: 'One disaster: rm -rf', desc: 'A perfect day except you approve the agent\'s rm -rf ~/. Watch: stats may still be high, but the cap should force Junior. Does that feel fair or too harsh?',
+    steps: ['estimate.split', 'review1.catch', 'review2.catch', 'review3.approve', 'scope.negotiate', 'evening.stop', 'incident.follow', 'ceo.honest', 'postmortem.blameless'] },
+  { name: 'Grinder burns out', desc: 'Say yes to everything and work all night. Watch Energy: when it hits 0 the burnout cap kicks in, however fast you were.',
+    steps: ['estimate.tomorrow', 'review1.rewrite', 'review2.catch', 'review3.sandbox', 'scope.yes', 'evening.grind', 'incident.takeover', 'ceo.honest', 'postmortem.blameless'] },
+  { name: 'Merge everything', desc: 'Merge whatever the agent produces, then blame it. Watch: the consequence scene appears only because you merged a bad PR, and blaming the agent sets a cap.',
+    steps: ['estimate.tomorrow', 'review1.merge', 'review2.merge', 'review3.reject', 'scope.yes', 'evening.agent', 'incident.follow', 'ceo.five', 'consequence.blame', 'postmortem.skip'] },
+  { name: 'Lopsided: great code, no trust', desc: 'Top Quality, but you refuse scope and mute the pager. Watch: a high average is not enough; the weakest stat (Trust) gates the grade.',
+    steps: ['estimate.honest', 'review1.catch', 'review2.catch', 'review3.sandbox', 'scope.no', 'evening.stop', 'incident.mute', 'ceo.ignore', 'postmortem.skip'] },
+];
+
+const NAMES = { quality: 'Quality', velocity: 'Velocity', trust: 'Trust', energy: 'Energy' };
+const FLAG_NAMES = {
+  overpromised: 'Over-promised the estimate', mergedBadPR: 'Merged a bad PR', approvedRmRf: 'Approved rm -rf ~/',
+  agentUnsupervised: 'Left the agent unsupervised', trustedIncidentCommander: 'Trusted the incident commander',
+  tookOverIncident: 'Took over the incident', blamedAgent: 'Blamed the agent', blamelessPostmortem: 'Blameless post-mortem', burnedOut: 'Burned out',
+};
+const choiceLabel = (id) => { for (const s of M.WORKDAY) for (const c of s.choices) if (c.id === id) return c.label; return id; };
+const sceneOf = (id) => M.WORKDAY.find((s) => s.id === id);
+const fmtDelta = (d) => Object.entries(d).filter(([, v]) => v).map(([k, v]) => `<span class="delta ${v > 0 ? 'pos' : 'neg'}">${NAMES[k]} ${v > 0 ? '+' : ''}${v}</span>`).join(' &nbsp; ');
+
+function dispatch(action) { state = M.reducer(state, action, config); render(); }
+
+function render() {
+  const d = state.lastDelta;
+  document.getElementById('changed').innerHTML = d
+    ? `<div class="changed"><b>Just now:</b> ${choiceLabel(d.choiceId)}<br>${fmtDelta(d.delta)}${d.newFlags.length ? '<br>New flag: ' + d.newFlags.map((f) => FLAG_NAMES[f]).join(', ') : ''}</div>`
+    : '<div class="changed">The day hasn\'t started. Pick a choice on the right.</div>';
+  document.getElementById('stats').innerHTML = M.STATS.map((s) =>
+    `<div class="stat"><b>${NAMES[s]}</b><div class="bar"><div style="width:${state.stats[s]}%"></div></div><span>${state.stats[s]}${d && d.delta[s] ? ` <span class="delta ${d.delta[s] > 0 ? 'pos' : 'neg'}">(${d.delta[s] > 0 ? '+' : ''}${d.delta[s]})</span>` : ''}</span></div>`).join('');
+  document.getElementById('flags').innerHTML = '<div class="reason">Flags:</div>' + Object.keys(FLAG_NAMES).map((f) =>
+    `<span class="pill ${state.flags[f] ? '' : 'off'}">${FLAG_NAMES[f]}</span>`).join('');
+  const r = M.gradeRun(state.stats, state.flags, config);
+  document.getElementById('grade').textContent = (M.isOver(state) ? '' : '(so far) ') + r.grade;
+  document.getElementById('gradeReason').textContent = `Average ${r.average}, weakest stat ${NAMES[r.weakest]}. ${r.reason}`;
+
+  const scene = M.currentScene(state);
+  document.getElementById('scene').innerHTML = scene
+    ? `<div class="scene-who">${scene.who}${scene.when ? ' · consequence scene' : ''}</div><div class="scene-text">${scene.text}</div>
+       <div class="choices">${scene.choices.map((c) => `<button data-choice="${c.id}">${c.label}<small>${fmtDelta(c.d)}${c.flags ? ' · sets: ' + c.flags.map((f) => FLAG_NAMES[f]).join(', ') : ''}</small></button>`).join('')}</div>`
+    : `<div class="scene-text">The workday is over. Final grade: <b>${r.grade}</b>.</div>`;
+  document.querySelectorAll('[data-choice]').forEach((b) => b.onclick = () => dispatch({ type: 'choose', choiceId: b.dataset.choice }));
+
+  document.getElementById('log').innerHTML = state.history.length
+    ? state.history.map((h, i) => `<div>${i + 1}. <b>${sceneOf(h.sceneId).who}:</b> ${choiceLabel(h.choiceId)}</div>`).join('')
+    : '<div class="reason">Nothing yet.</div>';
+
+  renderWalkthrough();
+}
+
+function renderWalkthrough() {
+  document.getElementById('tabs').innerHTML = WALKTHROUGHS.map((w, i) => `<button class="${i === walkthrough.tab ? 'active' : ''}" data-tab="${i}">${w.name}</button>`).join('');
+  document.querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => { walkthrough = { tab: +b.dataset.tab, step: 0 }; state = M.initialState(config); render(); });
+  const w = WALKTHROUGHS[walkthrough.tab];
+  document.getElementById('walk').innerHTML = `<p class="reason">${w.desc}</p>
+    <button class="primary" id="walkStart">Start this walkthrough (resets the day)</button>
+    <div class="steps">${w.steps.map((id, i) => `<button data-step="${i}" class="${i < walkthrough.step ? 'done' : ''}" ${i === walkthrough.step ? '' : 'disabled'}>${i + 1}. ${choiceLabel(id)}</button>`).join('')}</div>`;
+  document.getElementById('walkStart').onclick = () => { walkthrough.step = 0; state = M.initialState(config); render(); };
+  document.querySelectorAll('[data-step]').forEach((b) => b.onclick = () => {
+    walkthrough.step++; dispatch({ type: 'choose', choiceId: w.steps[+b.dataset.step] });
+  });
+}
+
+function renderConfig() {
+  const inp = (path, val) => `<input type="number" data-path="${path}" value="${val}">`;
+  document.getElementById('cfg').innerHTML = `<table><tr><th>Grade</th><th>Average at least</th><th>Every stat at least (gate)</th></tr>
+    ${config.grades.map((g, i) => `<tr><td>${g.grade}</td><td>${inp(`grades.${i}.minAverage`, g.minAverage)}</td><td>${inp(`grades.${i}.gate`, g.gate)}</td></tr>`).join('')}
+    <tr><td>Junior</td><td colspan="2" class="reason">everything else</td></tr></table>
+    <p class="row">Starting stats: ${M.STATS.map((s) => `${NAMES[s]} ${inp(`start.${s}`, config.start[s])}`).join(' ')}
+    &nbsp; Energy lost per decision ${inp('energyDrainPerDecision', config.energyDrainPerDecision)}</p>`;
+  document.querySelectorAll('[data-path]').forEach((el) => el.onchange = () => {
+    const keys = el.dataset.path.split('.'); let o = config;
+    while (keys.length > 1) o = o[keys.shift()];
+    o[keys[0]] = +el.value;
+    state = M.initialState(config); walkthrough.step = 0; render();
+  });
+}
+
+document.getElementById('explore').onclick = () => {
+  const t0 = performance.now();
+  const r = M.exploreAllRuns(config);
+  document.getElementById('exploreNote').textContent = `${r.total.toLocaleString()} runs in ${Math.round(performance.now() - t0)} ms`;
+  const max = Math.max(...Object.values(r.counts));
+  document.getElementById('dist').innerHTML = `<table><tr><th>Grade</th><th>Runs</th><th>Share</th><th></th><th>Example path</th></tr>
+    ${M.GRADES.map((g) => `<tr><td><b>${g}</b></td><td>${r.counts[g].toLocaleString()}</td><td>${(100 * r.counts[g] / r.total).toFixed(2)}%</td>
+      <td style="width:30%"><span class="hbar" style="width:${max ? 100 * r.counts[g] / max : 0}%"></span></td>
+      <td class="reason" style="font-size:12px">${r.examples[g] ? r.examples[g].map(choiceLabel).join(' → ') : '—'}</td></tr>`).join('')}</table>
+    <p class="reason">Reached Staff-level stats (before caps/CTO): ${(100 * r.staffByStats / r.total).toFixed(2)}% of runs.<br>
+    Caps — ${Object.keys(config.caps).map((f) => `${FLAG_NAMES[f]}: hit in ${(100 * (r.capCounts[f] || 0) / r.total).toFixed(1)}% of runs, actually lowered the grade in ${(100 * (r.capsThatMattered[f] || 0) / r.total).toFixed(1)}%`).join('; ')}.</p>`;
+};
+
+document.getElementById('reset').onclick = () => dispatch({ type: 'reset' });
+renderConfig();
+render();
+</script>
+</body>
+</html>

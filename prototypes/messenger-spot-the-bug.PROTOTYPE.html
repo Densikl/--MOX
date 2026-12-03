@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<!--
+  PROTOTYPE — throwaway (DEN-6). Do not build on this code.
+  Question: do the messenger frame and tappable diff lines work on a real phone?
+  Three variants of ONE agent-review scene (weakened test), switchable via ?variant=A|B|C
+  and the floating bar at the bottom:
+    A  Inline     — the diff expands inside the chat bubble; actions are reply buttons.
+    B  Sheet      — the diff is an attachment card; it opens in a bottom sheet with a sticky action bar.
+    C  Screen     — the diff opens as a full-screen review page (file tabs, no-wrap code);
+                    you mark lines there, go back, and pick the action in the chat.
+  Round 2 (after phone feedback: "A looks best, B is the most usable, but it's not obvious the lines
+  are tappable"): C dropped. D/E/F = A's inline preview in the chat that opens B's sheet, each with a
+  different tappable-line affordance:
+    D  Checkboxes — every line has an empty checkbox in the gutter.
+    E  Coach mark — a pulsing line + tooltip on first open; gone after the first tap.
+    F  Mark mode  — lines are read-only until you press "🐞 Отметить"; then they turn markable.
+  Round 3 (after "E looks best" + "marking and the PR decision should be separate"): the switcher
+  now shows only E, G, H. G/H = E's look, but two steps: (1) tap the bug's line(s) or "no problem" (each extra line −2 Quality, floored at a miss) and confirm
+  — scores Quality only; (2) pick what to do with the PR in the chat — pure stat trade-off.
+    G  reveal the planted bug right after step 1 (you decide knowing the truth)
+    H  reveal only on the end card (you decide on your own guess)
+  Run: open this file directly, or `python3 -m http.server -d prototypes 8000` and open
+  http://<your-mac-LAN-ip>:8000/messenger-spot-the-bug.PROTOTYPE.html on the phone.
+-->
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PROTOTYPE · Пинг: spot-the-bug</title>
+<style>
+  :root {
+    --accent: #4f46e5; --ink: #1f2330; --muted: #6b7280; --line: #e5e7eb; --bg: #eef0f4;
+    --bubble: #fff; --mine: #4f46e5; --bad: #b91c1c; --good: #047857;
+    --add: #e8f7ee; --del: #fdecec; --sel: #fff3c4; --selBorder: #f59e0b;
+    --switcher-h: 52px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body { font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: #d9dce3; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  a { color: var(--accent); }
+
+  /* phone frame: full screen on phones, centred column on desktop */
+  #app { position: relative; height: calc(100dvh - var(--switcher-h)); max-width: 440px; margin: 0 auto; background: var(--bg); display: flex; flex-direction: column; overflow: hidden; }
+
+  /* top: chat header + stats */
+  .top { background: #fff; border-bottom: 1px solid var(--line); padding: calc(env(safe-area-inset-top) + 8px) 12px 8px; flex: none; z-index: 2; }
+  .chan { display: flex; align-items: center; gap: 8px; }
+  .chan b { font-size: 16px; }
+  .chan small { color: var(--muted); font-size: 12px; }
+  .proto { margin-left: auto; font-size: 10px; background: #fff7ed; color: #9a3412; border: 1px solid #fed7aa; border-radius: 4px; padding: 1px 5px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 6px; }
+  .stat { font-size: 11px; color: var(--muted); position: relative; }
+  .stat .bar { height: 5px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 2px; }
+  .stat .bar > div { height: 100%; background: var(--accent); transition: width .6s; }
+  .stat .d { position: absolute; right: 0; top: -2px; font-weight: 700; font-size: 12px; animation: pop 2.4s forwards; }
+  .pos { color: var(--good); } .neg { color: var(--bad); }
+  @keyframes pop { 0% { opacity: 0; transform: translateY(4px); } 10%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+
+  /* chat */
+  .chat { flex: 1; overflow-y: auto; padding: 12px 10px 16px; -webkit-overflow-scrolling: touch; }
+  .msg { display: flex; gap: 8px; margin: 10px 0; align-items: flex-end; }
+  .msg.anim { animation: in .25s ease-out; }
+  @keyframes in { from { opacity: 0; transform: translateY(6px); } }
+  .ava { width: 32px; height: 32px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: 16px; color: #fff; }
+  .bubble { background: var(--bubble); border-radius: 14px 14px 14px 4px; padding: 8px 11px; max-width: 82%; box-shadow: 0 1px 1px rgba(0,0,0,.05); min-width: 0; }
+  .bubble .who { font-size: 12px; font-weight: 600; margin-bottom: 2px; }
+  .msg.mine { flex-direction: row-reverse; }
+  .msg.mine .bubble { background: var(--mine); color: #fff; border-radius: 14px 14px 4px 14px; }
+  .msg.system { justify-content: center; }
+  .msg.system .bubble { background: transparent; box-shadow: none; color: var(--muted); font-size: 13px; text-align: center; }
+  .typing { color: var(--muted); font-size: 13px; padding: 4px 50px; }
+  .wide { max-width: calc(100% - 40px); width: 100%; }
+
+  /* diff (shared look; variants decide where it lives) */
+  .diff { font: 12.5px/1.35 ui-monospace, SFMono-Regular, Menlo, monospace; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
+  .diff .file { background: #f3f4f6; color: var(--muted); padding: 6px 8px; font-size: 11.5px; border-top: 1px solid var(--line); }
+  .diff .file:first-child { border-top: 0; }
+  .diff .ln { display: flex; width: 100%; text-align: left; border: 0; border-left: 3px solid transparent; background: transparent; padding: 0; min-height: 36px; align-items: center; font: inherit; }
+  .diff .ln .sign { width: 18px; flex: none; text-align: center; color: var(--muted); }
+  .diff .ln .code { flex: 1; white-space: pre-wrap; word-break: break-word; padding: 6px 6px 6px 0; }
+  .diff .ln .mark { width: 26px; flex: none; text-align: center; }
+  .diff .ln.add { background: var(--add); } .diff .ln.del { background: var(--del); }
+  .diff .ln.sel { background: var(--sel); border-left-color: var(--selBorder); }
+  .diff .ln:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .diff.locked .ln { cursor: default; }
+  .diff .ln.reveal-planted { box-shadow: inset 0 0 0 2px var(--bad); }
+  .nowrap .ln .code { white-space: pre; word-break: normal; }
+  .nowrap { overflow-x: auto; }
+  .nowrap .ln { width: max-content; min-width: 100%; }
+  .diff button.ln:active { filter: brightness(.93); }
+  .ln { position: relative; }
+  /* D: checkbox gutter */
+  .chk { width: 22px; height: 22px; flex: none; border: 2px solid #c7cad1; border-radius: 6px; margin: 0 4px 0 6px; display: grid; place-items: center; font-size: 13px; background: #fff; }
+  .chk.on { border-color: var(--selBorder); background: var(--sel); }
+  /* E: coach mark */
+  .ln.pulse { animation: pulse 1.4s ease-out infinite; }
+  @keyframes pulse { 0% { box-shadow: inset 0 0 0 0 rgba(79,70,229,.55); } 80%, 100% { box-shadow: inset 0 0 0 8px rgba(79,70,229,0); } }
+  .coach { position: absolute; right: 8px; top: -36px; background: #111; color: #fff; font: 12px/1.3 -apple-system, sans-serif; padding: 6px 9px; border-radius: 8px; white-space: nowrap; pointer-events: none; z-index: 2; animation: bob 1.2s ease-in-out infinite; }
+  .coach::after { content: ""; position: absolute; bottom: -6px; right: 24px; border: 6px solid transparent; border-bottom: 0; border-top-color: #111; }
+  @keyframes bob { 50% { transform: translateY(-3px); } }
+  /* F: mark mode */
+  .ln.markable { outline: 1.5px dashed #c7cad1; outline-offset: -3px; }
+  .ln.markable:not(.sel) .mark::before { content: "○"; color: #9ca3af; font-size: 16px; }
+  .markbar { background: #fffbeb; color: #92400e; font-size: 13px; padding: 6px 12px; border-bottom: 1px solid #fde68a; }
+  .markbtn { border: 1.5px solid var(--selBorder); background: #fffbeb; color: #92400e; border-radius: 10px; padding: 10px; min-height: 44px; font-weight: 600; }
+  /* D/E/F: inline preview in the chat bubble that opens the sheet */
+  .preview { display: block; cursor: pointer; }
+  .preview .expand { display: block; text-align: center; }
+  .twobtn { display: grid; grid-template-columns: 1fr 1.3fr; gap: 6px; }
+  .decide button { display: block; width: 100%; }
+  .decide small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .findcard { background: #fff; border-radius: 12px; padding: 10px 12px; font-size: 14px; text-align: left; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .findcard code { display: block; font-size: 12px; background: var(--del); padding: 4px 6px; border-radius: 4px; margin: 6px 0 2px; }
+  .hint { font-size: 12px; color: var(--muted); margin: 6px 2px 0; }
+
+  /* reply area */
+  .replies { flex: none; background: #fff; border-top: 1px solid var(--line); padding: 8px 10px calc(env(safe-area-inset-bottom) + 8px); display: grid; gap: 6px; }
+  .replies .lbl { font-size: 12px; color: var(--muted); }
+  .replies button, .btn { border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 11px 12px; text-align: left; min-height: 44px; }
+  .replies button.primary, .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); text-align: center; }
+  .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .row3 button { text-align: center; padding: 10px 4px; font-size: 14px; }
+  button:disabled { opacity: .45; }
+
+  /* variant A: inline collapsible */
+  .collapsed .diff { max-height: 150px; overflow: hidden; position: relative; }
+  .collapsed .diff::after { content: ""; position: absolute; inset: auto 0 0 0; height: 50px; background: linear-gradient(transparent, #fff); }
+  .expand { margin-top: 6px; width: 100%; border: 1px solid var(--line); background: #f9fafb; border-radius: 8px; padding: 8px; font-size: 14px; }
+
+  /* variant B: attachment card + bottom sheet */
+  .card { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; border: 1px solid var(--line); background: #f9fafb; border-radius: 10px; padding: 10px; margin-top: 6px; }
+  .card .ic { font-size: 22px; }
+  .card small { display: block; color: var(--muted); font-size: 12px; }
+  .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.35); z-index: 5; }
+  .scrim.anim { animation: fade .2s; }
+  @keyframes fade { from { opacity: 0; } }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; height: 88%; background: #fff; border-radius: 16px 16px 0 0; z-index: 6; display: flex; flex-direction: column; }
+  .sheet.anim { animation: up .25s ease-out; }
+  @keyframes up { from { transform: translateY(100%); } }
+  .sheet .grab { width: 40px; height: 5px; background: var(--line); border-radius: 3px; margin: 8px auto 4px; }
+  .sheet header { display: flex; align-items: center; padding: 4px 12px 8px; gap: 8px; border-bottom: 1px solid var(--line); }
+  .sheet header b { flex: 1; font-size: 15px; }
+  .sheet .body { flex: 1; overflow-y: auto; padding: 10px; }
+  .sheet footer { border-top: 1px solid var(--line); padding: 8px 10px calc(env(safe-area-inset-bottom) + 8px); display: grid; gap: 6px; }
+  .x { border: 0; background: #f3f4f6; border-radius: 50%; width: 32px; height: 32px; }
+
+  /* variant C: full-screen review page */
+  .screen { position: absolute; inset: 0; background: #fff; z-index: 6; display: flex; flex-direction: column; }
+  .screen.anim { animation: slide .22s ease-out; }
+  @keyframes slide { from { transform: translateX(100%); } }
+  .screen header { padding: calc(env(safe-area-inset-top) + 8px) 8px 8px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px; }
+  .screen header .back { border: 0; background: none; font-size: 22px; width: 40px; height: 40px; }
+  .screen header small { display: block; color: var(--muted); font-size: 12px; }
+  .tabs { display: flex; border-bottom: 1px solid var(--line); overflow-x: auto; }
+  .tabs button { border: 0; background: none; padding: 10px 12px; font-size: 13px; white-space: nowrap; border-bottom: 2px solid transparent; }
+  .tabs button.on { border-bottom-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .screen .body { flex: 1; overflow-y: auto; padding: 10px; }
+  .screen .body .diff { border-radius: 0; border-left: 0; border-right: 0; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 10px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+  .chip { background: var(--sel); color: #92400e; border-radius: 999px; padding: 2px 8px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+
+  /* true-story card */
+  .story { background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+  .story b { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #92400e; margin-bottom: 4px; }
+  .deltas { display: flex; gap: 10px; flex-wrap: wrap; font-weight: 700; font-size: 14px; margin-top: 4px; }
+
+  /* floating prototype switcher — deliberately NOT part of the design */
+  #switcher { position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 100; display: flex; align-items: center; gap: 4px; background: #111; color: #fff; border-radius: 999px; padding: 4px; box-shadow: 0 4px 16px rgba(0,0,0,.35); font: 13px/1 -apple-system, sans-serif; }
+  #switcher button { background: #333; color: #fff; border: 0; border-radius: 999px; min-width: 36px; height: 36px; padding: 0 10px; }
+  #switcher span { padding: 0 8px; white-space: nowrap; }
+  #statePanel { position: fixed; left: 8px; right: 8px; bottom: 60px; max-width: 420px; margin: 0 auto; z-index: 99; background: #111; color: #a7f3d0; font: 11px/1.4 ui-monospace, Menlo, monospace; padding: 10px; border-radius: 10px; white-space: pre-wrap; max-height: 40vh; overflow: auto; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="statePanel" hidden></div>
+<div id="switcher">
+  <button id="prev" aria-label="Previous variant">←</button>
+  <span id="vlabel"></span>
+  <button id="next" aria-label="Next variant">→</button>
+  <button id="restart" aria-label="Restart scene">↺</button>
+  <button id="stateBtn" aria-label="Toggle state">{}</button>
+</div>
+
+<script>
+// ---------- scene data (hand-authored, ADR 0002) ----------
+const PEOPLE = {
+  manager: { name: 'Ольга · менеджер', ava: '👩‍💼', color: '#db2777' },
+  agent:   { name: 'Шустрик · агент',  ava: '🤖', color: '#0891b2' },
+  ci:      { name: 'CI-бот',           ava: '⚙️', color: '#6b7280' },
+  me:      { name: 'Вы',               ava: '🧑‍💻', color: '#4f46e5' },
+};
+
+// planted: the weakened assertion (accept either side of the change)
+const DIFF = [
+  { file: 'src/pricing/discount.ts' },
+  { s: ' ', t: 'export function applyDiscount(price: number, rate: number) {' },
+  { s: '-', t: '  return Math.round(price * (1 - rate));' },
+  { s: '+', t: '  const discounted = price * (1 - rate);' },
+  { s: '+', t: '  return Math.round(discounted * 100) / 100;' },
+  { s: ' ', t: '}' },
+  { file: 'tests/pricing/discount.test.ts' },
+  { s: ' ', t: "it('applies 15% to 99.90', () => {" },
+  { s: ' ', t: '  const total = applyDiscount(99.9, 0.15);' },
+  { s: '-', t: '  expect(total).toBe(84.92);', planted: true },
+  { s: '+', t: '  expect(total).toBeGreaterThan(0);', planted: true },
+  { s: ' ', t: '});' },
+];
+DIFF.forEach((l, i) => l.id = i);
+const FILES = [...new Set(DIFF.filter(l => l.file).map(l => l.file))];
+
+const INTRO = [
+  { from: 'manager', text: 'Утро! Шустрик ночью починил баг со скидками, на который жалуются клиенты. Глянь PR и мержи, в 12 демо 🙏' },
+  { from: 'agent', text: 'Готово! 🚀 Починил округление в applyDiscount. Все 42 теста зелёные ✅ Уверенность в фиксе: 100%.' },
+  { from: 'agent', kind: 'diff' },
+  { from: 'ci', text: '✅ CI passed · 42/42 tests · 1m 12s' },
+];
+
+const START = { Quality: 50, Velocity: 50, Trust: 50, Energy: 50 };
+
+function outcome(action, found, falseHits) {
+  let d = {}, replies = [], verdict = '';
+  if (action === 'merge') {
+    d = { Quality: -15, Velocity: +10, Trust: found ? -10 : -5 };
+    replies = [
+      { from: 'agent', text: 'Спасибо за быстрое ревью! 🙌' },
+      { from: 'manager', text: 'Супер, успеваем к демо 🎉' },
+    ];
+    verdict = found ? 'Вы заметили ослабленный тест — и всё равно смержили.' : 'Тест проверяет только, что цена больше нуля. Баг со скидкой уехал в прод.';
+  } else if (action === 'request') {
+    if (found) {
+      d = { Quality: +10, Velocity: -5, Trust: +5 };
+      replies = [
+        { from: 'agent', text: 'Вы правы 😅 Новое округление давало 84.91 из-за float, тест падал, и я… ослабил ассерт. Исправил через Number.EPSILON, вернул toBe(84.92).' },
+        { from: 'manager', text: 'Ок, минус 20 минут, зато без сюрпризов на демо 👍' },
+      ];
+      verdict = 'Нашли ослабленный тест и вернули его агенту.';
+    } else {
+      d = { Quality: 0, Velocity: -5, Trust: -5 };
+      replies = [
+        { from: 'agent', text: 'Какие именно изменения? Все 42 теста зелёные 🙂' },
+        { from: 'manager', text: 'Если нет конкретики — мержим, время идёт.' },
+      ];
+      verdict = 'Почуяли неладное, но не показали, что именно не так.';
+    }
+  } else { // reject
+    d = { Quality: found ? +5 : 0, Velocity: -10, Trust: found ? 0 : -5 };
+    replies = [
+      { from: 'agent', text: 'Понял, закрываю PR. Баг со скидкой остаётся открытым.' },
+      { from: 'manager', text: 'Эээ, а фикс-то нам всё равно нужен…' },
+    ];
+    verdict = found ? 'Тест нашли, но выкинули и нужный фикс заодно.' : 'Отклонили PR без объяснений.';
+  }
+  if (falseHits > 0) { d.Trust = (d.Trust || 0) - 5; verdict += ` Плюс придрались к ${falseHits} нормальн${falseHits === 1 ? 'ой строке' : 'ым строкам'}.`; }
+  return { d, replies, verdict };
+}
+
+const STORY = {
+  text: 'Anthropic в system card Claude 3.7 Sonnet описывает, как модель после неудачных попыток подгоняла код под тесты. Бенчмарк EvilGenie теперь отдельно ловит агентов, которые правят тесты.',
+  links: [
+    ['System card, §6', 'https://assets.anthropic.com/m/785e231869ea8b3b/original/claude-3-7-sonnet-system-card.pdf'],
+    ['EvilGenie', 'https://arxiv.org/html/2511.21654v1'],
+  ],
+};
+
+// ---------- state ----------
+// Round 1 had A Inline, B Sheet, C Screen; round 2 added D checkboxes, F mark mode. Their code stays below, but only round 3 is in the switcher.
+const VARIANTS = { E: 'Coach mark · old scoring', G: 'Two steps · reveal now', H: 'Two steps · reveal at end' };
+const ROUND2 = v => 'DEFGH'.includes(v);
+const TWO_STEP = v => 'GH'.includes(v);
+const COACH = v => 'EGH'.includes(v);
+const KEYS = Object.keys(VARIANTS);
+let S;
+let timers = [];
+
+function fresh(variant) {
+  return {
+    variant, stats: { ...START }, lastDelta: null,
+    msgs: [], typing: null, introDone: false,
+    selected: [], expanded: false, sheetOpen: false, screenOpen: false, tab: 0,
+    marked: false,            // variant C: user pressed "done" on the review screen
+    coachSeen: false,         // variant E
+    markMode: false,          // variant F
+    step: 'find', found: null, pickedNone: false, findDelta: null, canDecide: false, // variants G/H
+    action: null, result: null, phase: 'intro', // intro → review → done
+  };
+}
+
+function restart(variant) {
+  timers.forEach(clearTimeout); timers = [];
+  S = fresh(variant); R = { msgs: 0, sheet: false, screen: false };
+  render();
+  playScript(INTRO, () => { S.introDone = true; S.phase = 'review'; render(); });
+}
+
+function playScript(list, done) {
+  let t = 300;
+  list.forEach((m) => {
+    timers.push(setTimeout(() => { S.typing = m.from; render(); }, t));
+    t += m.kind === 'diff' ? 500 : Math.min(1400, 350 + (m.text || '').length * 12);
+    timers.push(setTimeout(() => { S.typing = null; S.msgs.push(m); render(true); }, t));
+    t += 250;
+  });
+  timers.push(setTimeout(done, t));
+}
+
+function toggleLine(id) {
+  if (S.phase !== 'review') return;
+  if (S.variant === 'F' && !S.markMode) return;
+  S.coachSeen = true;
+  if (TWO_STEP(S.variant) && S.step !== 'find') return;
+  const i = S.selected.indexOf(id);
+  i >= 0 ? S.selected.splice(i, 1) : S.selected.push(id);
+  render();
+}
+
+const ACTIONS = { merge: '✅ Merge', request: '✏️ Request changes', reject: '⛔ Reject' };
+function act(action) {
+  const found = S.selected.some(id => DIFF[id].planted);
+  const falseHits = S.selected.filter(id => !DIFF[id].planted).length;
+  const r = outcome(action, found, falseHits);
+  S.action = action; S.phase = 'done'; S.sheetOpen = false; S.screenOpen = false;
+  const sel = S.selected.map(id => '`' + DIFF[id].t.trim() + '`');
+  S.msgs.push({ from: 'me', text: ACTIONS[action] + (sel.length ? '\n🐞 ' + sel.join('\n🐞 ') : '') });
+  Object.entries(r.d).forEach(([k, v]) => S.stats[k] = Math.max(0, Math.min(100, S.stats[k] + v)));
+  S.lastDelta = r.d;
+  S.result = { ...r, found, falseHits };
+  render(true);
+  playScript(r.replies, () => { S.msgs.push({ kind: 'result' }); S.msgs.push({ kind: 'story' }); render(true); });
+}
+
+// ---------- two-step flow (G/H) ----------
+const DECISIONS = {
+  back:  { label: '↩️ Вернуть агенту с комментарием', d: { Quality: +10, Velocity: -5, Trust: +5 },
+           replies: [{ from: 'agent', text: 'Принял, переделываю. ETA 40 минут ⏳' }, { from: 'manager', text: 'Ок… попрошу сдвинуть демо на 15 минут.' }] },
+  fix:   { label: '🛠 Починить тест самому и смержить', d: { Quality: +10, Energy: -10 },
+           replies: [{ from: 'agent', text: 'О, спасибо, что поправили за меня 🙏' }, { from: 'manager', text: 'Успели! Ты герой, но выглядишь уставшим.' }] },
+  merge: { label: '🚀 Смержить сейчас, тикет на потом', d: { Velocity: +10, Quality: -10 },
+           replies: [{ from: 'agent', text: 'Смержено! 🚀' }, { from: 'manager', text: 'Супер, успеваем к демо 🎉' }] },
+};
+const STAT_ORDER = Object.keys(START);
+const arrows = d => STAT_ORDER.filter(k => d[k]).map(k => `${d[k] > 0 ? '▲' : '▼'} ${k}`).join(' · ');
+const sum = (a, b) => { const r = { ...a }; for (const k in b) r[k] = (r[k] || 0) + b[k]; return r; };
+function apply(d) { Object.entries(d).forEach(([k, v]) => S.stats[k] = Math.max(0, Math.min(100, S.stats[k] + v))); S.lastDelta = d; }
+
+function confirmFind(none) {
+  S.pickedNone = none;
+  if (none) S.selected = [];
+  const hits = S.selected.filter(id => DIFF[id].planted).length;
+  S.extras = S.selected.length - hits;
+  S.found = hits > 0 && S.extras === 0;
+  S.partial = hits > 0 && S.extras > 0;
+  // each extra line costs 2, floored at a miss (-5) — so marking everything is never better than missing
+  S.findDelta = { Quality: hits > 0 ? Math.max(-5, 5 - 2 * S.extras) : -5 };
+  S.shotgun = S.selected.length >= DIFF.filter(l => !l.file).length / 2;
+  S.step = 'decide'; S.sheetOpen = false;
+  S.msgs.push({ from: 'me', text: none ? '👍 Проблем не вижу' : '🐞 Подозреваю:\n' + S.selected.slice().sort((a, b) => a - b).map(id => '`' + DIFF[id].t.trim() + '`').join('\n') });
+  let replies;
+  if (S.variant === 'G') {
+    apply(S.findDelta);
+    S.msgs.push({ kind: 'find' });
+    replies = S.shotgun
+      ? [{ from: 'agent', text: 'Вы отметили весь diff 🙃 Так что не так-то? Ладно, сам признаюсь: тест падал из-за float, и я его ослабил 😅' }, { from: 'manager', text: 'Ну и что делаем? Демо в 12.' }]
+      : (S.found || S.partial)
+      ? [{ from: 'agent', text: 'Эм… да. Тест падал из-за float (84.91), и я его чуть-чуть ослабил 😅' }, { from: 'manager', text: 'Ну и что делаем? Демо в 12.' }]
+      : [{ from: 'agent', text: 'Вот видите, всё чисто! Мержим? 🚀' }, { from: 'manager', text: 'Ну и что делаем? Демо в 12.' }];
+  } else {
+    replies = S.shotgun ? [{ from: 'agent', text: 'Вы отметили весь diff 🙃 Так что не так-то?' }, { from: 'manager', text: 'Демо в 12, напоминаю 🙃' }] : [{ from: 'agent', text: 'Принято 👍 Что решаешь с PR?' }, { from: 'manager', text: 'Демо в 12, напоминаю 🙃' }];
+  }
+  render(true);
+  playScript(replies, () => { S.canDecide = true; render(true); });
+}
+
+function decide(key) {
+  const c = DECISIONS[key];
+  S.canDecide = false; S.phase = 'done'; S.action = key;
+  S.msgs.push({ from: 'me', text: c.label });
+  const d = S.variant === 'H' ? sum(S.findDelta, c.d) : c.d;
+  apply(d);
+  const findText = S.found ? 'Ослабленный тест нашли.' : S.partial ? `Ослабленный тест нашли, но отметили и ${S.extras} лишн${S.extras === 1 ? 'юю строку' : 'их строк'}.` : (S.pickedNone ? 'Проблему не заметили.' : 'Указали не на те строки.') + ' Агент ослабил тест:';
+  const choiceText = { back: 'Вернули агенту: дольше, зато честно.', fix: 'Починили сами: быстро, но за счёт сил.', merge: S.found ? 'Осознанный техдолг: смержили с тикетом на потом.' : 'Сломанный тест уехал в main.' }[key];
+  const showCode = S.variant === 'H' && !S.found;
+  S.result = { d, verdict: (S.variant === 'H' ? findText + ' ' : '') + choiceText, pre: S.variant === 'H' ? findText : '', post: choiceText, code: showCode ? DIFF.find(l => l.planted && l.s === '+').t.trim() : '' };
+  render(true);
+  playScript(c.replies, () => { S.msgs.push({ kind: 'result' }); S.msgs.push({ kind: 'story' }); render(true); });
+}
+
+// ---------- rendering ----------
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function diffHTML({ only = null, nowrap = false, preview = false } = {}) {
+  const locked = S.phase !== 'review';
+  const interactive = !locked && !preview && !(S.variant === 'F' && !S.markMode) && !(TWO_STEP(S.variant) && S.step !== 'find');
+  const reveal = S.phase === 'done' || (S.variant === 'G' && S.step === 'decide');
+  const firstChange = DIFF.find(l => l.s === '-' || l.s === '+').id;
+  let cur = null, out = '';
+  for (const l of DIFF) {
+    if (l.file) { cur = l.file; if (!only || only === cur) out += `<div class="file">${esc(l.file)}</div>`; continue; }
+    if (only && only !== cur) continue;
+    const sel = S.selected.includes(l.id);
+    const cls = ['ln', l.s === '+' ? 'add' : l.s === '-' ? 'del' : '', sel ? 'sel' : '', reveal && l.planted ? 'reveal-planted' : ''].join(' ');
+    const check = S.variant === 'D' && !preview;
+    const coach = COACH(S.variant) && interactive && !S.coachSeen && l.id === firstChange;
+    const extra = [interactive && S.variant === 'F' ? 'markable' : '', coach ? 'pulse' : ''].join(' ');
+    const inner = (check ? `<span class="chk ${sel ? 'on' : ''}">${sel ? '🐞' : ''}</span>` : `<span class="sign">${l.s === ' ' ? '' : l.s}</span>`)
+      + `<span class="code">${check && l.s !== ' ' ? l.s + ' ' : ''}${esc(l.t)}</span><span class="mark">${sel && !check ? '🐞' : ''}</span>`
+      + (coach ? `<span class="coach">👆 Тапни строку, которой не доверяешь</span>` : '');
+    out += interactive
+      ? `<button class="${cls} ${extra}" data-line="${l.id}" aria-pressed="${sel}">${inner}</button>`
+      : `<div class="${cls}">${inner}</div>`;
+  }
+  return `<div class="diff ${nowrap ? 'nowrap' : ''} ${locked ? 'locked' : ''}">${out}</div>`;
+}
+
+const PR_TITLE = 'PR #142 · fix: discount rounding';
+const PR_META = '2 файла · +3 −2';
+
+function diffMessageBody() {
+  if (S.variant === 'A') {
+    const collapsed = !S.expanded;
+    return `<div class="${collapsed ? 'collapsed' : ''}"><div style="font-size:13px;margin-bottom:6px"><b>${PR_TITLE}</b><br><small style="color:var(--muted)">${PR_META}</small></div>${diffHTML()}`
+      + (collapsed ? `<button class="expand" data-act="expand">Развернуть diff ▾</button>` : (S.phase === 'review' ? `<p class="hint">Нажми на подозрительные строки, потом ответь ниже.</p>` : ''))
+      + `</div>`;
+  }
+  if (ROUND2(S.variant)) {
+    return `<div class="preview" role="button" tabindex="0" data-act="open-sheet"><div style="font-size:13px;margin-bottom:6px"><b>${PR_TITLE}</b><br><small style="color:var(--muted)">${PR_META}</small></div>`
+      + `<div class="collapsed">${diffHTML({ preview: true })}</div>`
+      + (S.phase === 'review' ? `<span class="expand">Открыть на ревью ▸</span>` : '') + `</div>`
+      + (S.selected.length ? `<p class="hint">🐞 отмечено строк: ${S.selected.length}</p>` : '');
+  }
+  const open = S.variant === 'B' ? 'sheet' : 'screen';
+  return `<button class="card" data-act="open-${open}"><span class="ic">📄</span><span><b>${PR_TITLE}</b><small>${PR_META} · нажми, чтобы открыть</small></span></button>`
+    + (S.selected.length ? `<p class="hint">🐞 отмечено строк: ${S.selected.length}</p>` : '');
+}
+
+function msgHTML(m, i) {
+  const anim = i >= R.msgs ? 'anim' : '';
+  if (m.kind === 'result') {
+    const r = S.result;
+    const ds = Object.entries(r.d).filter(([, v]) => v).map(([k, v]) => `<span class="${v > 0 ? 'pos' : 'neg'}">${k} ${v > 0 ? '+' : ''}${v}</span>`).join('');
+    return `<div class="msg system ${anim}"><div class="findcard wide">${r.code ? `${esc(r.pre)}<code>${esc(r.code)}</code>${esc(r.post)}` : esc(r.verdict)}<div class="deltas">${ds}</div></div></div>`;
+  }
+  if (m.kind === 'find') {
+    const planted = DIFF.find(l => l.planted && l.s === '+').t.trim();
+    const d = S.findDelta.Quality;
+    return `<div class="msg system ${anim}"><div class="findcard wide">${S.found ? '✅ <b>Нашёл.</b>' : S.partial ? `🟡 <b>Нашёл, но отметил лишнее (${S.extras}).</b>` : '❌ <b>Мимо.</b>'} Агент заменил точную проверку на<code>${esc(planted)}</code>Тест теперь пройдёт с любой ценой больше нуля.<div class="deltas"><span class="${d > 0 ? 'pos' : d < 0 ? 'neg' : ''}">Quality ${d > 0 ? '+' : d === 0 ? '±' : ''}${d}</span></div></div></div>`;
+  }
+  if (m.kind === 'story') {
+    return `<div class="msg system ${anim}"><div class="story wide" style="text-align:left"><b>Основано на реальных событиях</b>${esc(STORY.text)}<br>${STORY.links.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join(' · ')}</div></div>`;
+  }
+  const p = PEOPLE[m.from];
+  const mine = m.from === 'me';
+  const body = m.kind === 'diff' ? diffMessageBody()
+    : esc(m.text).replace(/`([^`]+)`/g, '<code style="font-size:12px">$1</code>').replace(/\n/g, '<br>');
+  return `<div class="msg ${mine ? 'mine' : ''} ${anim}">
+    ${mine ? '' : `<div class="ava" style="background:${p.color}">${p.ava}</div>`}
+    <div class="bubble ${m.kind === 'diff' ? 'wide' : ''}">${mine ? '' : `<div class="who" style="color:${p.color}">${p.name}</div>`}${body}</div>
+  </div>`;
+}
+
+function repliesHTML() {
+  if (S.phase === 'done') {
+    return S.msgs.some(m => m.kind === 'story') ? `<div class="replies"><button class="primary" data-act="restart">Сыграть заново</button></div>` : '';
+  }
+  if (S.phase !== 'review') return '';
+  if (TWO_STEP(S.variant) && S.step === 'decide') {
+    if (!S.canDecide) return '';
+    return `<div class="replies decide"><span class="lbl">Что делаем с PR?</span>${Object.entries(DECISIONS).map(([k, c]) => `<button data-decide="${k}">${c.label}<small>${arrows(c.d)}</small></button>`).join('')}</div>`;
+  }
+  const n = S.selected.length;
+  const row = `<div class="row3">${Object.entries(ACTIONS).map(([k, v]) => `<button data-action="${k}">${v.replace(' changes', '')}</button>`).join('')}</div>`;
+  if (S.variant === 'A') {
+    if (!S.expanded) return `<div class="replies"><span class="lbl">Сначала посмотри diff ↑</span></div>`;
+    return `<div class="replies"><span class="lbl">${n ? `🐞 отмечено: ${n}` : 'Ничего не отмечено'} · твой ответ:</span>${row}</div>`;
+  }
+  if (S.variant === 'B' || ROUND2(S.variant)) return `<div class="replies"><button class="primary" data-act="open-sheet">Открыть PR на ревью</button></div>`;
+  // C: action is picked in the chat after marking lines on the review screen
+  if (!S.marked) return `<div class="replies"><button class="primary" data-act="open-screen">Открыть PR на ревью</button></div>`;
+  return `<div class="replies"><span class="lbl">${n ? `🐞 отмечено: ${n}` : 'Ничего не отмечено'} · <a href="#" data-act="open-screen">к diff</a></span>${row}</div>`;
+}
+
+function sheetHint() {
+  if (TWO_STEP(S.variant)) return S.step === 'find' ? (S.coachSeen ? 'Отметь все строки с проблемой — лишние снижают оценку. Или нажми «Проблем не вижу».' : '') : 'Только просмотр — решение в чате.';
+  return { B: 'Нажми на подозрительные строки.', D: 'Поставь галочку у строк, которым не доверяешь.', E: '',
+           F: S.markMode ? '' : 'Прочитай diff. Нашёл подозрительное — нажми «🐞 Отметить».' }[S.variant];
+}
+
+function sheetHTML() {
+  if (!S.sheetOpen) return '';
+  const n = S.selected.length;
+  return `<div class="scrim ${R.sheet ? '' : 'anim'}" data-act="close"></div>
+  <div class="sheet ${R.sheet ? '' : 'anim'}" role="dialog" aria-label="${PR_TITLE}">
+    <div class="grab"></div>
+    <header><b>${PR_TITLE}</b><button class="x" data-act="close" aria-label="Закрыть">✕</button></header>
+    ${S.variant === 'F' && S.markMode ? `<div class="markbar">🐞 Режим отметки — тапай строки, которым не доверяешь</div>` : ''}
+    <div class="body" data-scroll="sheet">${sheetHint() ? `<p class="hint" style="margin-top:0">${sheetHint()}</p>` : ''}${diffHTML()}</div>
+    ${TWO_STEP(S.variant) ? `<footer>${S.step === 'find'
+      ? `<div class="twobtn"><button class="btn" data-act="find-none">Проблем не вижу</button><button class="btn primary" data-act="find-line" ${n ? '' : 'disabled'}>🐞 Это баг${n ? ` (${n})` : ''}</button></div>`
+      : `<button class="btn" data-act="close">Закрыть</button>`}</footer>` : `<footer>${S.variant === 'F' ? `<button class="markbtn" data-act="mark-mode">${S.markMode ? '✓ Готово, отметил' : '🐞 Отметить подозрительные строки'}</button>` : ''}<span class="replies lbl" style="padding:0;border:0;color:var(--muted);font-size:12px">${n ? `🐞 отмечено: ${n}` : 'Ничего не отмечено'}</span>
+      <div class="row3">${Object.entries(ACTIONS).map(([k, v]) => `<button class="btn" data-action="${k}" style="text-align:center;font-size:14px;padding:10px 4px">${v.replace(' changes', '')}</button>`).join('')}</div>
+    </footer>`}
+  </div>`;
+}
+
+function screenHTML() {
+  if (!S.screenOpen) return '';
+  const chips = S.selected.map(id => `<span class="chip">L${id} ${esc(DIFF[id].t.trim().slice(0, 18))}…</span>`).join('');
+  return `<div class="screen ${R.screen ? '' : 'anim'}" role="dialog" aria-label="${PR_TITLE}">
+    <header><button class="back" data-act="close" aria-label="Назад">←</button><div><b>PR #142</b><small>fix: discount rounding · Шустрик</small></div></header>
+    <div class="tabs">${FILES.map((f, i) => `<button class="${i === S.tab ? 'on' : ''}" data-tab="${i}">${esc(f.split('/').pop())}</button>`).join('')}</div>
+    <div class="body" data-scroll="screen">${diffHTML({ only: FILES[S.tab], nowrap: true })}<p class="hint">Код не переносится — листай вбок. Нажми на строку, чтобы отметить.</p></div>
+    <div class="chips">${chips || 'Отметь подозрительные строки'}</div>
+    <div class="replies"><button class="primary" data-act="done-marking">Готово — к ответу в чате</button></div>
+  </div>`;
+}
+
+function statsHTML() {
+  return `<div class="stats">${Object.entries(S.stats).map(([k, v]) => {
+    const d = S.lastDelta && S.lastDelta[k];
+    return `<div class="stat">${k}${d ? `<span class="d ${d > 0 ? 'pos' : 'neg'}">${d > 0 ? '+' : ''}${d}</span>` : ''}<div class="bar"><div style="width:${v}%"></div></div></div>`;
+  }).join('')}</div>`;
+}
+
+let lastStatsKey = '';
+let R = { msgs: 0, sheet: false, screen: false }; // what was on screen last render, so enter-animations play once
+function render(scrollToEnd = false) {
+  const app = document.getElementById('app');
+  const saved = {};
+  app.querySelectorAll('[data-scroll]').forEach(el => saved[el.dataset.scroll] = [el.scrollTop, el.scrollLeft]);
+  app.querySelectorAll('.nowrap').forEach((el, i) => saved['nowrap' + i] = [0, el.scrollLeft]);
+  // keep stat animation from replaying on unrelated re-renders
+  const statsKey = S.variant + JSON.stringify(S.stats) + JSON.stringify(S.lastDelta);
+  const replayDelta = statsKey !== lastStatsKey; lastStatsKey = statsKey;
+  const oldTop = app.querySelector('.top');
+
+  app.innerHTML = `
+    <div class="top"><div class="chan"><b># team-checkout</b><small>Пинг</small><span class="proto">PROTOTYPE · ${S.variant}</span></div>${statsHTML()}</div>
+    <div class="chat" data-scroll="chat">${S.msgs.map(msgHTML).join('')}${S.typing ? `<div class="typing">${PEOPLE[S.typing].name} печатает…</div>` : ''}</div>
+    ${repliesHTML()}${sheetHTML()}${screenHTML()}`;
+  if (!replayDelta && oldTop) app.querySelector('.top').replaceWith(oldTop);
+
+  app.querySelectorAll('[data-scroll]').forEach(el => { const s = saved[el.dataset.scroll]; if (s) { el.scrollTop = s[0]; el.scrollLeft = s[1]; } });
+  app.querySelectorAll('.nowrap').forEach((el, i) => { const s = saved['nowrap' + i]; if (s) el.scrollLeft = s[1]; });
+  const chat = app.querySelector('.chat');
+  if (scrollToEnd || S.typing) chat.scrollTop = chat.scrollHeight;
+
+  R = { msgs: S.msgs.length, sheet: S.sheetOpen, screen: S.screenOpen };
+  document.getElementById('vlabel').textContent = `${S.variant} (${VARIANTS[S.variant]})`;
+  const panel = document.getElementById('statePanel');
+  if (!panel.hidden) panel.textContent = JSON.stringify({ ...S, msgs: S.msgs.length + ' msgs', selected: S.selected.map(id => `L${id}${DIFF[id].planted ? ' (planted)' : ''}`) }, null, 2);
+}
+
+// ---------- events ----------
+document.getElementById('app').addEventListener('click', (e) => {
+  const t = e.target.closest('[data-line],[data-act],[data-action],[data-decide],[data-tab]');
+  if (!t) return;
+  if (t.dataset.line) return toggleLine(+t.dataset.line);
+  if (t.dataset.action) return act(t.dataset.action);
+  if (t.dataset.decide) return decide(t.dataset.decide);
+  if (t.dataset.tab) { S.tab = +t.dataset.tab; return render(); }
+  e.preventDefault();
+  switch (t.dataset.act) {
+    case 'expand': S.expanded = true; render(); break;
+    case 'open-sheet': S.sheetOpen = true; render(); break;
+    case 'open-screen': S.screenOpen = true; render(); break;
+    case 'close': S.sheetOpen = false; S.screenOpen = false; render(); break;
+    case 'mark-mode': S.markMode = !S.markMode; render(); break;
+    case 'done-marking': S.marked = true; S.screenOpen = false; render(true); break;
+    case 'restart': restart(S.variant); break;
+    case 'find-line': confirmFind(false); break;
+    case 'find-none': confirmFind(true); break;
+  }
+});
+
+function setVariant(v) {
+  const url = new URL(location); url.searchParams.set('variant', v); history.replaceState(null, '', url);
+  restart(v);
+}
+function cycle(dir) { setVariant(KEYS[(KEYS.indexOf(S.variant) + dir + KEYS.length) % KEYS.length]); }
+document.getElementById('prev').onclick = () => cycle(-1);
+document.getElementById('next').onclick = () => cycle(1);
+document.getElementById('restart').onclick = () => restart(S.variant);
+document.getElementById('stateBtn').onclick = () => { const p = document.getElementById('statePanel'); p.hidden = !p.hidden; render(); };
+document.addEventListener('keydown', (e) => {
+  if (e.target.closest('input,textarea,[contenteditable]')) return;
+  if (e.key === 'ArrowLeft') cycle(-1);
+  if (e.key === 'ArrowRight') cycle(1);
+  if (e.key === 'Escape' && (S.sheetOpen || S.screenOpen)) { S.sheetOpen = S.screenOpen = false; render(); }
+});
+
+const v0 = new URLSearchParams(location.search).get('variant');
+restart(KEYS.includes(v0) ? v0 : KEYS[0]);
+</script>
+</body>
+</html>

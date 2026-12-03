@@ -18,8 +18,8 @@ Terms used in code, issues and docs. Use these words, not synonyms.
 | **Cap** | A flag that limits the maximum grade regardless of stats (e.g. approved `rm -rf ~/`, Energy at 0). | penalty |
 | **CTO ending** | Secret grade: Staff-level stats plus the required leadership flags. | |
 | **Agent review** | A scene where the player reviews AI-agent output using spot-the-bug. | PR scene |
-| **Spot-the-bug** | Mechanic: tap the suspicious diff line(s), then choose an action. | |
-| **Planted bug** | The deliberate mistake in an agent's diff the player should find. | |
+| **Spot-the-bug** | Two-step mechanic: (1) mark the line(s) of the planted bug, or answer "no problem"; (2) choose what to do with the PR. | |
+| **Planted bug** | The one deliberate mistake in an agent's diff the player should find. May span several lines; marking any one of them counts as found. | |
 | **Consequence scene** | A conditional scene that appears only when a flag is set. | |
 | **True-story card** | Card shown after a decision, linking the real incident it's based on. | fact card |
 | **Agent** | The single named, over-confident AI coding agent character. | bot, AI |
