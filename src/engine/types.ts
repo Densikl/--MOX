@@ -16,8 +16,6 @@ export const FLAGS = [
   'tookOverIncident',
   'blamedAgent',
   'blamelessPostmortem',
-  /** Set by the engine when Energy reaches 0. */
-  'burnedOut',
 ] as const
 export type Flag = (typeof FLAGS)[number]
 export type Flags = Partial<Record<Flag, true>>

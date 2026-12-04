@@ -62,25 +62,11 @@ describe('gameReducer: choose', () => {
     expect(play(start, { type: 'choose', choiceId: 'y' })).toBe(start)
   })
 
-  it('sets burnedOut when Energy reaches 0', () => {
-    const workday = [plainScene('grind', [{ id: 'grind', label: 'grind', delta: { energy: -69 } }])]
+  it('Energy bottoms out at 0', () => {
+    const workday = [plainScene('grind', [{ id: 'grind', label: 'grind', delta: { energy: -90 } }])]
     const state = play(initialState(workday), { type: 'choose', choiceId: 'grind' })
     expect(state.stats.energy).toBe(0)
-    expect(state.flags.burnedOut).toBe(true)
-  })
-
-  it('burnedOut stays set even if Energy recovers', () => {
-    const workday = [
-      plainScene('grind', [{ id: 'grind', label: 'grind', delta: { energy: -69 } }]),
-      plainScene('rest', [{ id: 'rest', label: 'rest', delta: { energy: 30 } }]),
-    ]
-    const state = play(
-      initialState(workday),
-      { type: 'choose', choiceId: 'grind' },
-      { type: 'choose', choiceId: 'rest' },
-    )
-    expect(state.stats.energy).toBe(29)
-    expect(state.flags.burnedOut).toBe(true)
+    expect(state.flags).toEqual({})
   })
 
   it('restart returns to the start of the same workday', () => {

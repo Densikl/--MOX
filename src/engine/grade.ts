@@ -19,15 +19,12 @@ export const GRADE_LADDER: GradeRung[] = [
 /** Disastrous flags that limit the maximum grade, whatever the stats. */
 export const CAPS: Partial<Record<Flag, Grade>> = {
   approvedRmRf: 'Junior',
-  burnedOut: 'Middle',
   blamedAgent: 'Senior',
+  tookOverIncident: 'Senior',
 }
 
-/** Flags a grade needs on top of its stats. Missing them drops Staff to Senior. */
-export const STAFF_REQUIRES: Flag[] = ['trustedIncidentCommander']
-
 /** Secret CTO ending: an uncapped Staff grade plus these leadership flags. */
-export const CTO_REQUIRES: Flag[] = ['blamelessPostmortem']
+export const CTO_REQUIRES: Flag[] = ['trustedIncidentCommander', 'blamelessPostmortem']
 
 const gradeIndex = (g: Grade) => GRADES.indexOf(g)
 
@@ -40,8 +37,6 @@ export interface GradeResult {
   weakest: Stat
   /** The next grade up that the stats missed, and why; null when stats reached Staff. */
   shortOf: { grade: Grade; because: 'average' | 'gate' } | null
-  /** Staff requirements the player did not meet; non-empty only when stats earned Staff. */
-  missingRequirements: Flag[]
   /** The cap that lowered the grade, if any. */
   cappedBy: Flag | null
 }
@@ -61,11 +56,6 @@ export function gradeRun(stats: Stats, flags: Flags): GradeResult {
   }
 
   let grade = statGrade
-  let missingRequirements: Flag[] = []
-  if (grade === 'Staff') {
-    missingRequirements = STAFF_REQUIRES.filter((f) => !flags[f])
-    if (missingRequirements.length > 0) grade = 'Senior'
-  }
 
   let cappedBy: Flag | null = null
   for (const [flag, maxGrade] of Object.entries(CAPS) as [Flag, Grade][]) {
@@ -77,5 +67,5 @@ export function gradeRun(stats: Stats, flags: Flags): GradeResult {
 
   if (grade === 'Staff' && CTO_REQUIRES.every((f) => flags[f])) grade = 'CTO'
 
-  return { grade, statGrade, average, weakest, shortOf, missingRequirements, cappedBy }
+  return { grade, statGrade, average, weakest, shortOf, cappedBy }
 }

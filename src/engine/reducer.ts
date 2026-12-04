@@ -71,7 +71,6 @@ function resolveDecision(
   const stats = applyDelta(state.stats, delta)
   const flags = { ...state.flags }
   for (const f of newFlags) flags[f] = true
-  if (stats.energy === 0) flags.burnedOut = true
 
   return {
     ...state,

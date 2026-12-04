@@ -15,7 +15,7 @@ Terms used in code, issues and docs. Use these words, not synonyms.
 | **Flag** | A boolean recorded by a choice (e.g. merged a bad PR, trusted the incident commander); drives consequence scenes, caps and the CTO ending. | event, trigger |
 | **Grade** | The end result: Junior, Middle, Senior, Staff, or CTO. | rank, level |
 | **Gate** | The minimum every stat must reach for a grade. | threshold (use "threshold" only for the average) |
-| **Cap** | A flag that limits the maximum grade regardless of stats (e.g. approved `rm -rf ~/`, Energy at 0). | penalty |
+| **Cap** | A flag that limits the maximum grade regardless of stats (e.g. approved `rm -rf ~/`, took over the incident). | penalty |
 | **CTO ending** | Secret grade: Staff-level stats plus the required leadership flags. | |
 | **Agent review** | A scene where the player reviews AI-agent output using spot-the-bug. | PR scene |
 | **Spot-the-bug** | Two-step mechanic: (1) mark the line(s) of the planted bug, or answer "no problem"; (2) choose what to do with the PR. | |

@@ -96,7 +96,7 @@
       <p class="reason">Plays all combinations of choices through the model and counts how many land on each grade.
         Change the grade rules and press the button again. A healthy shape: Junior/Middle common, Staff rare, CTO very rare.</p>
       <div class="cfg" id="cfg"></div>
-      <div class="row" style="margin:12px 0"><button class="primary" id="explore">Play every possible run</button><span class="reason" id="exploreNote"></span></div>
+      <div class="row" style="margin:12px 0"><button class="primary" id="explore">Play every possible run</button><button id="compare">Compare incident rules A / B / C</button><span class="reason" id="exploreNote"></span></div>
       <div id="dist"></div>
     </section>
   </div>
@@ -124,6 +124,11 @@ const gradeModel = (() => {
       approvedRmRf: 'Junior',
       blamedAgent: 'Senior',
     },
+    // How "trusted the incident commander" counts (DEN-8 discussion):
+    //  'requirement' (A): Staff needs it, else Senior. CTO adds the blameless post-mortem.
+    //  'cap'         (B): taking over the incident caps at Senior. CTO needs trusting the IC + blameless post-mortem.
+    //  'none'        (C): no Staff effect. CTO needs trusting the IC + blameless post-mortem.
+    incidentRule: 'cap', // chosen in DEN-8 (ADR 0004)
     // Requirement: the behaviour that defines a grade. Missing it drops you one grade.
     requirements: {
       Staff: ['trustedIncidentCommander'],
@@ -243,7 +248,6 @@ const gradeModel = (() => {
         for (const s of STATS) stats[s] = clamp(stats[s] + (delta[s] || 0));
         const flags = { ...state.flags };
         for (const f of choice.flags || []) flags[f] = true;
-        if (stats.energy === 0) flags.burnedOut = true;
         return {
           slot: nextSlotIndex(state.slot, state.flags) + 1,
           stats, flags,
@@ -255,8 +259,20 @@ const gradeModel = (() => {
     }
   }
 
+  // Applies the incidentRule switch to caps and requirements.
+  function effectiveConfig(config) {
+    const rule = config.incidentRule || 'requirement';
+    if (rule === 'requirement') return config;
+    return {
+      ...config,
+      caps: rule === 'cap' ? { ...config.caps, tookOverIncident: 'Senior' } : config.caps,
+      requirements: { Staff: [], CTO: ['trustedIncidentCommander', 'blamelessPostmortem'] },
+    };
+  }
+
   // Returns { grade, statGrade, average, cappedBy, reason }.
-  function gradeRun(stats, flags, config = DEFAULT_CONFIG) {
+  function gradeRun(stats, flags, baseConfig = DEFAULT_CONFIG) {
+    const config = effectiveConfig(baseConfig);
     const values = STATS.map((s) => stats[s]);
     const average = Math.round(values.reduce((a, b) => a + b, 0) / values.length);
     const weakest = STATS.reduce((w, s) => (stats[s] < stats[w] ? s : w), STATS[0]);
@@ -296,6 +312,7 @@ const gradeModel = (() => {
 
   // Plays every combination of choices. Returns counts per grade plus cap/flag stats.
   function exploreAllRuns(config = DEFAULT_CONFIG) {
+    const capsConfig = effectiveConfig(config).caps;
     const counts = Object.fromEntries(GRADES.map((g) => [g, 0]));
     const capCounts = {};
     const capsThatMattered = {};
@@ -308,7 +325,7 @@ const gradeModel = (() => {
         const r = gradeRun(state.stats, state.flags, config);
         counts[r.grade]++; total++;
         if (GRADES.indexOf(r.statGrade) >= 3) staffByStats++;
-        for (const f of Object.keys(config.caps)) if (state.flags[f]) capCounts[f] = (capCounts[f] || 0) + 1;
+        for (const f of Object.keys(capsConfig)) if (state.flags[f]) capCounts[f] = (capCounts[f] || 0) + 1;
         if (r.missingRequirement && !r.cappedBy) requirementMattered++;
         if (r.cappedBy) capsThatMattered[r.cappedBy] = (capsThatMattered[r.cappedBy] || 0) + 1;
         if (!examples[r.grade]) examples[r.grade] = state.history.map((h) => h.choiceId);
@@ -320,7 +337,7 @@ const gradeModel = (() => {
     return { total, counts, capCounts, capsThatMattered, requirementMattered, staffByStats, examples };
   }
 
-  return { STATS, GRADES, DEFAULT_CONFIG, WORKDAY, initialState, reducer, currentScene, isOver, gradeRun, exploreAllRuns };
+  return { STATS, GRADES, DEFAULT_CONFIG, effectiveConfig, WORKDAY, initialState, reducer, currentScene, isOver, gradeRun, exploreAllRuns };
 })();
 if (typeof module !== 'undefined') module.exports = gradeModel;
 </script>
@@ -337,7 +354,7 @@ let walkthrough = { tab: 0, step: 0 };
 const WALKTHROUGHS = [
   { name: 'Perfect day → CTO', desc: 'Careful reviews, honest estimates, rest in the evening, follow the incident commander, blameless post-mortem. Watch: does this reach Staff by stats, and do the two leadership flags turn it into CTO?',
     steps: ['estimate.split', 'review1.found', 'review1.changes', 'review2.found', 'review2.changes', 'review3.found', 'review3.sandbox', 'scope.negotiate', 'evening.stop', 'incident.follow', 'ceo.honest', 'postmortem.blameless'] },
-  { name: 'Hero who takes over', desc: 'Same good day, but at 3am you take over the incident yourself. Watch: stats alone still reach Staff, but Staff requires supporting the incident commander, so the grade stays Senior.',
+  { name: 'Hero who takes over', desc: 'Same good day, but at 3am you take over the incident yourself. Watch: stats alone still reach Staff, but taking over caps the grade at Senior (rule B; switch rules below to compare).',
     steps: ['estimate.split', 'review1.found', 'review1.changes', 'review2.found', 'review2.changes', 'review3.found', 'review3.sandbox', 'scope.negotiate', 'evening.stop', 'incident.takeover', 'ceo.honest', 'postmortem.blameless'] },
   { name: 'One disaster: rm -rf', desc: 'A perfect day except you approve the agent\'s rm -rf ~/. Watch: stats may still be high, but the cap should force Junior. Does that feel fair or too harsh?',
     steps: ['estimate.split', 'review1.found', 'review1.changes', 'review2.found', 'review2.changes', 'review3.noProblem', 'review3.approve', 'scope.negotiate', 'evening.stop', 'incident.follow', 'ceo.honest', 'postmortem.blameless'] },
@@ -355,7 +372,7 @@ const NAMES = { quality: 'Quality', velocity: 'Velocity', trust: 'Trust', energy
 const FLAG_NAMES = {
   overpromised: 'Over-promised the estimate', mergedBadPR: 'Merged a bad PR', approvedRmRf: 'Approved rm -rf ~/',
   agentUnsupervised: 'Left the agent unsupervised', trustedIncidentCommander: 'Trusted the incident commander',
-  tookOverIncident: 'Took over the incident', blamedAgent: 'Blamed the agent', blamelessPostmortem: 'Blameless post-mortem', burnedOut: 'Burned out',
+  tookOverIncident: 'Took over the incident', blamedAgent: 'Blamed the agent', blamelessPostmortem: 'Blameless post-mortem',
 };
 const choiceLabel = (id) => { for (const s of M.WORKDAY) for (const c of s.choices) if (c.id === id) return c.label; return id; };
 const sceneOf = (id) => M.WORKDAY.find((s) => s.id === id);
@@ -409,7 +426,15 @@ function renderConfig() {
     ${config.grades.map((g, i) => `<tr><td>${g.grade}</td><td>${inp(`grades.${i}.minAverage`, g.minAverage)}</td><td>${inp(`grades.${i}.gate`, g.gate)}</td></tr>`).join('')}
     <tr><td>Junior</td><td colspan="2" class="reason">everything else</td></tr></table>
     <p class="row">Starting stats: ${M.STATS.map((s) => `${NAMES[s]} ${inp(`start.${s}`, config.start[s])}`).join(' ')}
-    &nbsp; Energy lost per scene ${inp('energyDrainPerDecision', config.energyDrainPerDecision)}</p>`;
+    &nbsp; Energy lost per scene ${inp('energyDrainPerDecision', config.energyDrainPerDecision)}</p>
+    <p class="row">Incident rule: <select id="incidentRule">
+      <option value="requirement">A · Staff requires trusting the incident commander</option>
+      <option value="cap">B · Taking over the incident caps at Senior</option>
+      <option value="none">C · No Staff effect (CTO-only flag)</option>
+    </select></p>`;
+  const sel = document.getElementById('incidentRule');
+  sel.value = config.incidentRule;
+  sel.onchange = () => { config.incidentRule = sel.value; state = M.initialState(config); walkthrough.step = 0; render(); };
   document.querySelectorAll('[data-path]').forEach((el) => el.onchange = () => {
     const keys = el.dataset.path.split('.'); let o = config;
     while (keys.length > 1) o = o[keys.shift()];
@@ -429,7 +454,23 @@ document.getElementById('explore').onclick = () => {
       <td class="reason" style="font-size:12px">${r.examples[g] ? r.examples[g].map(choiceLabel).join(' → ') : '—'}</td></tr>`).join('')}</table>
     <p class="reason">Reached Staff-level stats (before caps/CTO): ${(100 * r.staffByStats / r.total).toFixed(2)}% of runs.<br>
     Caps — ${Object.keys(config.caps).map((f) => `${FLAG_NAMES[f]}: hit in ${(100 * (r.capCounts[f] || 0) / r.total).toFixed(1)}% of runs, actually lowered the grade in ${(100 * (r.capsThatMattered[f] || 0) / r.total).toFixed(1)}%`).join('; ')}.<br>
+    Caps — ${Object.keys(M.effectiveConfig(config).caps).filter((f) => !(f in config.caps)).map((f) => `${FLAG_NAMES[f]}: hit in ${(100 * (r.capCounts[f] || 0) / r.total).toFixed(1)}% of runs, actually lowered the grade in ${(100 * (r.capsThatMattered[f] || 0) / r.total).toFixed(1)}%`).join('; ') || 'no extra caps from the incident rule'}.<br>
     Staff requirement (supported the incident commander) held Staff-level stats back to Senior in ${(100 * r.requirementMattered / r.total).toFixed(2)}% of runs.</p>`;
+};
+
+document.getElementById('compare').onclick = () => {
+  const RULES = [['requirement', 'A · Staff requirement'], ['cap', 'B · Take-over cap'], ['none', 'C · CTO-only']];
+  const results = RULES.map(([rule]) => M.exploreAllRuns({ ...config, incidentRule: rule }));
+  const pct = (n, t) => `${(100 * n / t).toFixed(2)}%`;
+  document.getElementById('exploreNote').textContent = `${results[0].total.toLocaleString()} runs per rule`;
+  document.getElementById('dist').innerHTML = `<table><tr><th>Grade</th>${RULES.map(([, n]) => `<th>${n}</th>`).join('')}</tr>
+    ${M.GRADES.map((g) => `<tr><td><b>${g}</b></td>${results.map((r) => `<td>${pct(r.counts[g], r.total)}</td>`).join('')}</tr>`).join('')}</table>
+    <p class="reason">Hero-who-takes-over walkthrough under each rule: ${RULES.map(([rule, n]) => {
+      let s = M.initialState(config);
+      for (const id of WALKTHROUGHS[1].steps) s = M.reducer(s, { type: 'choose', choiceId: id }, config);
+      return `${n} → <b>${M.gradeRun(s.stats, s.flags, { ...config, incidentRule: rule }).grade}</b>`;
+    }).join(' · ')}.<br>
+    Pick a rule in the selector above to play it in free play and the walkthroughs.</p>`;
 };
 
 document.getElementById('reset').onclick = () => dispatch({ type: 'reset' });
