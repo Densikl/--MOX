@@ -16,7 +16,7 @@ export const demoWorkday: Workday = [
       {
         kind: 'choice',
         id: 'estimate.decide',
-        prompt: 'Ваша оценка:',
+        prompt: 'Твоя оценка:',
         choices: [
           {
             id: 'honest',

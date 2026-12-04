@@ -19,12 +19,13 @@ const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: r
 
 export default function App() {
   const [game, dispatch] = useReducer(gameReducer, demoWorkday, initialState)
-  const [run, setRun] = useState(0)
+  /** Bumped on restart, so the reply panel remounts and animates even when the history length repeats. */
+  const [restartCount, setRestartCount] = useState(0)
   /** The PR open in the review sheet. */
   const [sheet, setSheet] = useState<SpotTheBugDecision | null>(null)
   /** Lines marked in the open Find step, not yet submitted. */
   const [pendingMarks, setPendingMarks] = useState<number[]>([])
-  /** The coach mark shows once per run, until the first line is tapped. */
+  /** The coach mark shows until the player first taps a line or submits a Find step; it stays off after a restart. */
   const [coachSeen, setCoachSeen] = useState(false)
 
   const items = buildChat(game)
@@ -53,7 +54,7 @@ export default function App() {
     if (!prefersReducedMotion()) return
     focusRepliesIfLost()
     chatRef.current?.scrollTo({ top: chatRef.current.scrollHeight })
-  }, [game.history.length, run])
+  }, [game.history.length, restartCount])
 
   const onItemAppears = (e: AnimationEvent) => {
     if ((e.target as Element).classList.contains('enter')) {
@@ -67,15 +68,15 @@ export default function App() {
   }
   const submitFind = (lines: number[]) => {
     dispatch({ type: 'mark', lines })
+    setCoachSeen(true)
     setPendingMarks([])
     setSheet(null)
   }
   const restart = () => {
     dispatch({ type: 'restart' })
-    setRun((r) => r + 1)
+    setRestartCount((r) => r + 1)
     setSheet(null)
     setPendingMarks([])
-    setCoachSeen(false)
   }
 
   const sheetRevealed = sheet !== null && items.some((i) => i.kind === 'reveal' && i.decision.id === sheet.id)
@@ -109,7 +110,7 @@ export default function App() {
         />
       </main>
 
-      <div ref={repliesRef} key={`${run}-${game.history.length}`} onAnimationEnd={focusRepliesIfLost}>
+      <div ref={repliesRef} key={`${restartCount}-${game.history.length}`} onAnimationEnd={focusRepliesIfLost}>
         {scene && decision ? (
           <ReplyPanel
             scene={scene}

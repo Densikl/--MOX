@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import type { Sender, SpotTheBugDecision } from '../engine/types'
 import type { ChatItem } from './chatLog'
 import { DiffView } from './DiffView'
-import { SENDERS, signed } from './labels'
+import { DIFF_SIGN, plural, prTitle, SENDERS, signed } from './labels'
 
 interface Props {
   items: ChatItem[]
@@ -118,9 +118,9 @@ function PrPreview({
   const removed = decision.diff.filter((l) => l.change === 'remove').length
   return (
     <button type="button" className="pr" onClick={onOpen}>
-      <span className="pr-title">{decision.title ?? 'Pull request'}</span>
+      <span className="pr-title">{prTitle(decision)}</span>
       <span className="pr-meta">
-        {files} {files === 1 ? 'файл' : files < 5 ? 'файла' : 'файлов'} · +{added} −{removed}
+        {files} {plural(files, ['файл', 'файла', 'файлов'])} · +{added} −{removed}
       </span>
       <DiffView decision={decision} marked={marked} revealBug={revealBug} previewLines={5} />
       <span className="pr-cta">{cta}</span>
@@ -130,8 +130,7 @@ function PrPreview({
 }
 
 function Reveal({ item }: { item: Extract<ChatItem, { kind: 'reveal' }> }) {
-  const { decision, marked, found, quality } = item
-  const extra = marked.filter((l) => !decision.plantedBugLines.includes(l)).length
+  const { decision, marked, found, extraMarked: extra, quality } = item
   const verdict = !found
     ? marked.length === 0
       ? '❌ Баг пропущен.'
@@ -148,8 +147,7 @@ function Reveal({ item }: { item: Extract<ChatItem, { kind: 'reveal' }> }) {
       <div className="reveal-lines">
         {decision.plantedBugLines.map((l) => (
           <code key={l} className={`ln-${decision.diff[l].change}`}>
-            {decision.diff[l].change === 'add' ? '+ ' : decision.diff[l].change === 'remove' ? '− ' : ''}
-            {decision.diff[l].text.trim()}
+            {DIFF_SIGN[decision.diff[l].change]} {decision.diff[l].text.trim()}
           </code>
         ))}
       </div>

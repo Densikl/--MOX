@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { SpotTheBugDecision } from '../engine/types'
 import { DiffView } from './DiffView'
+import { prTitle } from './labels'
 
 interface Props {
   decision: SpotTheBugDecision
@@ -26,7 +27,7 @@ export function DiffSheet({ decision, marked, findActive, revealBug, coach, onTo
     if (dialog && !dialog.open) dialog.showModal()
   }, [])
 
-  const title = decision.title ?? 'Pull request'
+  const title = prTitle(decision)
   return (
     <dialog
       ref={ref}

@@ -4,11 +4,20 @@ import type { GameState, Sender, SpotTheBugDecision, TrueStoryCard } from '../en
 export type ChatItem =
   | { kind: 'message'; key: string; from: Sender; text: string }
   | { kind: 'pr'; key: string; decision: SpotTheBugDecision }
-  | { kind: 'reveal'; key: string; decision: SpotTheBugDecision; marked: number[]; found: boolean; quality: number }
+  | {
+      kind: 'reveal'
+      key: string
+      decision: SpotTheBugDecision
+      marked: number[]
+      found: boolean
+      /** Marked lines that are not part of the planted bug. */
+      extraMarked: number
+      quality: number
+    }
   | { kind: 'trueStory'; key: string; card: TrueStoryCard }
 
 /** The agent's comment when the player marks half the diff or more (ADR 0005). */
-export const SHOTGUN_COMMENT = 'Вы отметили половину diff 🙃 Так что именно не так? Ладно, разберёмся.'
+export const HALF_DIFF_MARKED_COMMENT = 'Отмечена половина diff 🙃 Так что именно не так? Ладно, разберёмся.'
 
 /** The player's chat reply after the Find step. */
 function findReply(decision: SpotTheBugDecision, marked: number[]): string {
@@ -43,7 +52,7 @@ export function buildChat(state: GameState): ChatItem[] {
         const marked = entry.marked ?? []
         items.push({ kind: 'message', key: `${key}/you`, from: 'you', text: findReply(decision, marked) })
         if (marked.length >= decision.diff.length / 2) {
-          items.push({ kind: 'message', key: `${key}/shotgun`, from: 'agent', text: SHOTGUN_COMMENT })
+          items.push({ kind: 'message', key: `${key}/half-diff`, from: 'agent', text: HALF_DIFF_MARKED_COMMENT })
         }
         // Revealed only at the end of the scene (ADR 0005), so the player decides on their own judgement.
         reveal = {
@@ -52,6 +61,7 @@ export function buildChat(state: GameState): ChatItem[] {
           decision,
           marked,
           found: entry.found ?? false,
+          extraMarked: marked.filter((l) => !decision.plantedBugLines.includes(l)).length,
           quality: entry.delta.quality ?? 0,
         }
       }

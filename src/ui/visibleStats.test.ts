@@ -60,5 +60,21 @@ describe('visibleStats', () => {
         flash: { quality: 8, velocity: 10, energy: -1 },
       })
     })
+
+    it('a scene with Find and two choices: the first choice does not flash the hidden Find result', () => {
+      const long: Scene = {
+        ...review,
+        decisions: [
+          review.decisions[0],
+          { kind: 'choice', id: 'review.ask', choices: [{ id: 'ask', label: 'Ask why', delta: { trust: 3 } }] },
+          review.decisions[1],
+        ],
+      }
+      const start = play(initialState([estimate, long]), { type: 'choose', choiceId: 'honest' })
+      const mid = play(start, { type: 'mark', lines: [3] }, { type: 'choose', choiceId: 'ask' })
+      expect(visibleStats(mid).flash).toEqual({ trust: 3 })
+      const end = play(mid, { type: 'choose', choiceId: 'merge' })
+      expect(visibleStats(end).flash).toEqual({ quality: 8, velocity: 10, energy: -1 })
+    })
   })
 })

@@ -1,4 +1,4 @@
-import { START_STATS } from '../engine/reducer'
+import { applyDelta, START_STATS } from '../engine/reducer'
 import { STATS } from '../engine/types'
 import type { Delta, GameState, HistoryEntry, Stats } from '../engine/types'
 
@@ -30,22 +30,15 @@ export function visibleStats(state: GameState): VisibleStats {
   const last = state.history.at(-1)
   if (!last || hidden(last)) return { stats, flash: null }
 
-  // The latest decision plus the Find results of its scene that were held back until now.
+  // A decision that finishes its scene also flashes the Find results held back until now.
   let flash: Delta = { ...last.delta }
-  for (let i = state.history.length - 2; i >= 0; i--) {
-    const h = state.history[i]
-    if (h.sceneId !== last.sceneId || !isFind(h)) break
-    flash = addDeltas(flash, h.delta)
+  const finishesScene = !(sceneUnfinished && last.sceneId === scene.id)
+  if (finishesScene) {
+    for (let i = state.history.length - 2; i >= 0 && state.history[i].sceneId === last.sceneId; i--) {
+      if (isFind(state.history[i])) flash = addDeltas(flash, state.history[i].delta)
+    }
   }
   return { stats, flash }
-}
-
-const clamp = (n: number) => Math.max(0, Math.min(100, n))
-
-function applyDelta(stats: Stats, delta: Delta): Stats {
-  const next = { ...stats }
-  for (const s of STATS) next[s] = clamp(next[s] + (delta[s] ?? 0))
-  return next
 }
 
 function addDeltas(a: Delta, b: Delta): Delta {

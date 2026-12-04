@@ -1,4 +1,5 @@
 import type { SpotTheBugDecision } from '../engine/types'
+import { DIFF_SIGN } from './labels'
 
 interface Props {
   decision: SpotTheBugDecision
@@ -13,7 +14,6 @@ interface Props {
   previewLines?: number
 }
 
-const SIGN = { add: '+', remove: '−', context: ' ' } as const
 const SPOKEN = { add: 'добавлено: ', remove: 'удалено: ', context: '' } as const
 
 export function DiffView({ decision, marked, onToggle, revealBug, coach, previewLines }: Props) {
@@ -33,7 +33,7 @@ export function DiffView({ decision, marked, onToggle, revealBug, coach, preview
         const inner = (
           <>
             <span className="ln-sign" aria-hidden="true">
-              {SIGN[line.change]}
+              {DIFF_SIGN[line.change]}
             </span>
             <span className="ln-code">
               <span className="sr-only">{SPOKEN[line.change]}</span>

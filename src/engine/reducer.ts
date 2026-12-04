@@ -49,7 +49,7 @@ export function initialState(workday: Workday): RunState {
 
 const clamp = (n: number) => Math.max(0, Math.min(100, n))
 
-function applyDelta(stats: Stats, delta: Delta): Stats {
+export function applyDelta(stats: Stats, delta: Delta): Stats {
   const next = { ...stats }
   for (const s of STATS) next[s] = clamp(next[s] + (delta[s] ?? 0))
   return next

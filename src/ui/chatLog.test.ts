@@ -159,6 +159,11 @@ describe('buildChat: agent review', () => {
     expect(buildChat(state).find((i) => i.kind === 'reveal')).toMatchObject({ found: false, quality: -6, marked: [] })
   })
 
+  it('reveals how many marked lines were not part of the bug', () => {
+    const state = play(start, { type: 'mark', lines: [0, 6, 7] }, { type: 'choose', choiceId: 'merge' })
+    expect(buildChat(state).find((i) => i.kind === 'reveal')).toMatchObject({ found: true, extraMarked: 2, quality: 4 })
+  })
+
   it('the agent comments when the player marks half the diff or more', () => {
     const state = play(start, { type: 'mark', lines: [0, 1, 2, 5] })
     expect(summary(state).at(-1)).toMatch(/^agent: /)

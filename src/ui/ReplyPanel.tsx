@@ -28,7 +28,7 @@ export function ReplyPanel({ scene, decision, onChoose, onOpenFind, style, class
   return (
     <div className={`replies ${className}`} style={style} role="group" aria-labelledby="replies-label">
       <p id="replies-label" className="replies-label">
-        {decision.prompt ?? 'Ваш ответ:'}
+        {decision.prompt ?? 'Твой ответ:'}
       </p>
       {decision.choices.map((c) => (
         <button type="button" key={c.id} className="btn reply" onClick={() => onChoose(c.id)}>
