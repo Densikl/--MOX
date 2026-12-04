@@ -81,7 +81,9 @@ export function EndScreen({ summary, onReplay }: Props) {
       {ctoHint ? (
         <aside className="card story" aria-label="Подсказка">
           <p className="card-kicker">🔒 Секретная концовка</p>
-          <p>{ctoHint}</p>
+          <p>
+            <RichText text={ctoHint} />
+          </p>
         </aside>
       ) : null}
 
