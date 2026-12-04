@@ -46,12 +46,16 @@ export interface Choice {
   flags?: Flag[]
   /** Characters' reactions shown in the chat after the player picks this choice. */
   replies?: Message[]
+  /** The stronger move, shown in the end-screen recap when the player picked this choice. Absent: this already was a strong move. */
+  better?: string
 }
 
 /** A plain decision: pick one choice. */
 export interface ChoiceDecision {
   kind: 'choice'
   id: string
+  /** Marks a key decision: the end-screen recap shows it under this title. */
+  recapTitle?: string
   prompt?: string
   choices: Choice[]
 }
@@ -67,6 +71,8 @@ export interface DiffLine {
 export interface SpotTheBugDecision {
   kind: 'spot-the-bug'
   id: string
+  /** Marks a key decision: the end-screen recap shows it under this title. */
+  recapTitle?: string
   /** PR title on the attachment, e.g. "PR #142 · fix: discount rounding". */
   title?: string
   diff: DiffLine[]

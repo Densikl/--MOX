@@ -5,6 +5,10 @@ import type { Delta, DiffLine, Sender, SpotTheBugDecision, Stat } from '../engin
 export const MESSENGER_NAME = 'Пинг'
 export const CHANNEL_NAME = '# team-checkout'
 
+/** "How this was made" links on the end screen. */
+export const REPO_URL = 'https://github.com/Densikl/--MOX'
+export const WORKLOG_URL = `${REPO_URL}/blob/main/AI_WORKLOG.md`
+
 /** How each sender appears in the chat. Name colours keep 4.5:1 contrast on a white bubble. */
 export const SENDERS: Record<Sender, { name: string; avatar: string; color: string }> = {
   manager: { name: 'Ольга · менеджер', avatar: '👩‍💼', color: '#be185d' },

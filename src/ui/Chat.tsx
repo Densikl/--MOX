@@ -3,6 +3,7 @@ import type { Sender, SpotTheBugDecision } from '../engine/types'
 import type { ChatItem } from './chatLog'
 import { DiffView } from './DiffView'
 import { DIFF_SIGN, plural, prTitle, SENDERS, signed } from './labels'
+import { RichText } from './RichText'
 
 interface Props {
   items: ChatItem[]
@@ -15,11 +16,6 @@ interface Props {
   /** Lines marked in the open Find step. */
   pendingMarks: readonly number[]
   onOpenPr: (decision: SpotTheBugDecision) => void
-}
-
-/** Renders `code` spans for backticks; newlines are kept by CSS. */
-function richText(text: string): ReactNode[] {
-  return text.split(/`([^`]+)`/).map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part))
 }
 
 export function Chat({ items, firstNew, stagger, activeFindId, pendingMarks, onOpenPr }: Props) {
@@ -36,7 +32,9 @@ export function Chat({ items, firstNew, stagger, activeFindId, pendingMarks, onO
           case 'message':
             return (
               <li key={item.key} className={cls} style={style}>
-                <Bubble from={item.from}>{richText(item.text)}</Bubble>
+                <Bubble from={item.from}>
+                  <RichText text={item.text} />
+                </Bubble>
               </li>
             )
           case 'pr': {
