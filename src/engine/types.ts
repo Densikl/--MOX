@@ -44,6 +44,8 @@ export interface Choice {
   label: string
   delta: Delta
   flags?: Flag[]
+  /** Characters' reactions shown in the chat after the player picks this choice. */
+  replies?: Message[]
 }
 
 /** A plain decision: pick one choice. */
@@ -57,15 +59,21 @@ export interface ChoiceDecision {
 export interface DiffLine {
   change: 'add' | 'remove' | 'context'
   text: string
+  /** Set on the first line of each file: the file header shown above it. */
+  file?: string
 }
 
 /** Spot-the-bug step 1 (Find): mark the planted bug's line(s), or "no problem" (mark nothing). */
 export interface SpotTheBugDecision {
   kind: 'spot-the-bug'
   id: string
+  /** PR title on the attachment, e.g. "PR #142 · fix: discount rounding". */
+  title?: string
   diff: DiffLine[]
   /** Indexes into `diff`. Marking any one of them counts as found. */
   plantedBugLines: number[]
+  /** What the planted bug does; shown when the bug is revealed at the end of the scene. */
+  explanation?: string
 }
 
 export type Decision = ChoiceDecision | SpotTheBugDecision
@@ -73,6 +81,8 @@ export type Decision = ChoiceDecision | SpotTheBugDecision
 export interface TrueStoryCard {
   title: string
   url: string
+  /** One or two sentences on what really happened. */
+  text?: string
 }
 
 export interface Scene {

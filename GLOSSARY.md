@@ -21,6 +21,6 @@ Terms used in code, issues and docs. Use these words, not synonyms.
 | **Spot-the-bug** | Two-step mechanic: (1) mark the line(s) of the planted bug, or answer "no problem"; (2) choose what to do with the PR. | |
 | **Planted bug** | The one deliberate mistake in an agent's diff the player should find. May span several lines; marking any one of them counts as found. | |
 | **Consequence scene** | A conditional scene that appears only when a flag is set. | |
-| **True-story card** | Card shown after a decision, linking the real incident it's based on. | fact card |
+| **True-story card** | Card shown at the end of a scene, linking the real incident the scene is based on. One per scene. | fact card |
 | **Agent** | The single named, over-confident AI coding agent character. | bot, AI |
 | **Incident commander** | The senior teammate's role during the night outage. | |
