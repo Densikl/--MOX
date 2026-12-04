@@ -18,3 +18,8 @@ build/
 # Logs
 *.log
 npm-debug.log*
+
+# Vite / Vercel
+dist-ssr/
+*.local
+.vercel/
