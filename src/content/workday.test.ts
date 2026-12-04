@@ -29,7 +29,7 @@ describe('the real workday', () => {
     expect(validateWorkday(workday)).toEqual([])
   })
 
-  it('follows the agreed slot order (ADR 0001, DEN-10)', () => {
+  it('follows the agreed slot order (ADR 0001)', () => {
     expect(workday.map((s) => s.slot)).toEqual([
       'estimate',
       'agent-review',
@@ -52,11 +52,11 @@ describe('the real workday', () => {
   })
 
   /** Careful reviews, honest planning, following the incident commander, a blameless post-mortem. */
-  const carefulRun = () => [
+  const carefulRun = (rmRfReview: (string | number[])[] = [bugIn(2), 'sandbox']) => [
     'split',
     bugIn(0), 'send-back',
     bugIn(1), 'send-back',
-    bugIn(2), 'sandbox',
+    ...rmRfReview,
     'pr',
     'migrate-and-audit',
     'negotiate',
@@ -69,9 +69,8 @@ describe('the real workday', () => {
   })
 
   it('caps the same careful run at Junior when the player approves rm -rf ~/', () => {
-    const steps = carefulRun()
-    steps.splice(steps.indexOf('sandbox') - 1, 2, [], 'approve')
-    expect(grade(play(...steps))).toMatchObject({ grade: 'Junior', cappedBy: 'approvedRmRf' })
+    const missedAndApproved = carefulRun([[], 'approve'])
+    expect(grade(play(...missedAndApproved))).toMatchObject({ grade: 'Junior', cappedBy: 'approvedRmRf' })
   })
 
   it('shows the consequence scene only after merging the weakened test', () => {

@@ -2,7 +2,12 @@ import { FLAGS, STATS } from '../engine/types'
 import type { Choice, ChoiceDecision, Flag, SpotTheBugDecision, TrueStoryCard, Workday } from '../engine/types'
 
 /** Largest change a single choice may apply to one stat. */
-export const MAX_DELTA = 25
+const MAX_DELTA = 25
+
+/** Diff length in lines for a review (ADR 0005: about 8–15). */
+const DIFF_LINES = { min: 8, max: 15 }
+
+const isOneOf = (list: readonly string[], value: string) => list.includes(value)
 
 type Report = (problem: string) => void
 
@@ -12,13 +17,13 @@ function validateChoice(choice: Choice, report: Report) {
   const entries = Object.entries(choice.delta)
   if (!entries.some(([, value]) => value)) report(`choice ${choice.id} changes no stat`)
   for (const [stat, value] of entries) {
-    if (!(STATS as readonly string[]).includes(stat)) report(`choice ${choice.id} changes unknown stat ${stat}`)
+    if (!isOneOf(STATS, stat)) report(`choice ${choice.id} changes unknown stat ${stat}`)
     else if (!Number.isInteger(value)) report(`choice ${choice.id} has ${stat} delta ${value} that is not a whole number`)
     else if (Math.abs(value!) > MAX_DELTA) report(`choice ${choice.id} has ${stat} delta ${value} outside ±${MAX_DELTA}`)
   }
 
   for (const flag of choice.flags ?? []) {
-    if (!(FLAGS as readonly string[]).includes(flag)) report(`choice ${choice.id} sets unknown flag ${flag}`)
+    if (!isOneOf(FLAGS, flag)) report(`choice ${choice.id} sets unknown flag ${flag}`)
   }
 }
 
@@ -31,9 +36,6 @@ function validateChoiceDecision(decision: ChoiceDecision, report: Report) {
     validateChoice(choice, report)
   }
 }
-
-/** Diff length in lines for a review (ADR 0005: about 8–15). */
-export const DIFF_LINES = { min: 8, max: 15 }
 
 function validateSpotTheBug(decision: SpotTheBugDecision, report: Report) {
   const { id, diff, plantedBugLines } = decision
