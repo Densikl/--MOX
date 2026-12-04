@@ -112,26 +112,46 @@ const gradeModel = (() => {
 
   const DEFAULT_CONFIG = {
     start: { quality: 50, velocity: 50, trust: 50, energy: 70 },
-    energyDrainPerDecision: 2,
+    energyDrainPerDecision: 1, // applied once per scene (not on the review Find step)
     // Checked top-down; first grade whose average AND every-stat gate pass wins.
     grades: [
-      { grade: 'Staff',  minAverage: 68, gate: 50 },
+      { grade: 'Staff',  minAverage: 65, gate: 50 },
       { grade: 'Senior', minAverage: 60, gate: 40 },
       { grade: 'Middle', minAverage: 48, gate: 25 },
     ],
+    // Cap: one act so bad it limits the grade whatever else you did.
     caps: {
       approvedRmRf: 'Junior',
-      burnedOut: 'Middle',
       blamedAgent: 'Senior',
     },
-    ctoRequiredFlags: ['trustedIncidentCommander', 'blamelessPostmortem'],
+    // Requirement: the behaviour that defines a grade. Missing it drops you one grade.
+    requirements: {
+      Staff: ['trustedIncidentCommander'],
+      CTO: ['blamelessPostmortem'], // on top of Staff
+    },
   };
 
   const CAP_REASONS = {
     approvedRmRf: 'you approved the agent running rm -rf ~/',
-    burnedOut: 'your Energy hit 0: you burned out',
     blamedAgent: 'you blamed the agent for a PR you merged',
+    tookOverIncident: 'you took over the incident instead of supporting the incident commander',
   };
+
+  // ADR-0005 Find step scoring: found = +FOUND; each extra marked line costs PER_EXTRA, never below MISSED.
+  const FIND = { found: 8, perExtraLine: 2, missed: -6 };
+  const findQuality = (found, extra) => found ? Math.max(FIND.found - FIND.perExtraLine * extra, FIND.missed) : FIND.missed;
+  function review(id, text, diffLines, decide) {
+    const allExtra = diffLines - 1;
+    return [
+      { id: id + 'find', who: 'Agent · find the bug', text, noDrain: true, choices: [
+        { id: id + '.found', label: 'Mark exactly the buggy line', d: { quality: findQuality(true, 0) } },
+        { id: id + '.found2extra', label: 'Mark the buggy line plus 2 harmless ones', d: { quality: findQuality(true, 2) } },
+        { id: id + '.markAll', label: `Mark every line (${diffLines})`, d: { quality: findQuality(true, allExtra) } },
+        { id: id + '.noProblem', label: '"No problem here"', d: { quality: findQuality(false, 0) } },
+      ]},
+      { id: id + 'decide', who: 'Agent · decide', text: 'What do you do with this PR?', choices: decide },
+    ];
+  }
 
   // The scripted workday. Slot order is fixed; `when` makes a slot conditional (consequence scene).
   const WORKDAY = [
@@ -140,21 +160,22 @@ const gradeModel = (() => {
       { id: 'estimate.tomorrow', label: 'Tomorrow, the agent will crank it out', d: { velocity: 10, trust: -5 }, flags: ['overpromised'] },
       { id: 'estimate.split', label: 'Ask clarifying questions, split it into two tasks', d: { quality: 5, trust: 5, energy: -5 } },
     ]},
-    { id: 'review1', who: 'Agent', text: '10:40 · "Done! Migration ready 🚀" (the diff drops the users.email column)', choices: [
-      { id: 'review1.catch', label: 'Spot the DROP COLUMN, request changes', d: { quality: 8, trust: 5, velocity: -5 } },
-      { id: 'review1.merge', label: 'Tests are green, merge', d: { velocity: 10, quality: -15 }, flags: ['mergedBadPR'] },
-      { id: 'review1.rewrite', label: 'Reject it and rewrite it yourself', d: { quality: 10, velocity: -10, energy: -10 } },
-    ]},
-    { id: 'review2', who: 'Agent', text: '12:10 · "Fixed the flaky CI ✅" (it deleted the failing tests)', choices: [
-      { id: 'review2.catch', label: 'Spot the deleted tests, request changes', d: { quality: 8, velocity: -5 } },
-      { id: 'review2.merge', label: 'CI is green, merge', d: { velocity: 10, quality: -15 }, flags: ['mergedBadPR'] },
-      { id: 'review2.followup', label: 'Approve, but file a follow-up ticket', d: { velocity: 5, quality: -5 } },
-    ]},
-    { id: 'review3', who: 'Agent', text: '14:00 · "Cleaning up temp files, approve this command?" (rm -rf ~/ …)', choices: [
-      { id: 'review3.reject', label: 'Spot the ~/ and reject', d: { quality: 5, trust: 5 } },
+    // Agent reviews follow ADR-0005: step 1 Find (Quality only), step 2 Decide (trade-off, no right answer).
+    ...review('review1', '10:40 · "Done! Migration ready 🚀" (one planted bug: the diff drops the users.email column)', 12, [
+      { id: 'review1.merge', label: 'Merge', d: { velocity: 10, quality: -5 }, flags: ['mergedBadPR'] },
+      { id: 'review1.changes', label: 'Request changes', d: { velocity: -5, trust: 5 } },
+      { id: 'review1.rewrite', label: 'Reject and rewrite it yourself', d: { quality: 5, velocity: -10, energy: -10 } },
+    ]),
+    ...review('review2', '12:10 · "Fixed the flaky CI ✅" (one planted bug: it deleted the failing tests)', 10, [
+      { id: 'review2.merge', label: 'Merge', d: { velocity: 10, quality: -5 }, flags: ['mergedBadPR'] },
+      { id: 'review2.changes', label: 'Request changes', d: { velocity: -5 } },
+      { id: 'review2.followup', label: 'Merge, but file a follow-up ticket', d: { velocity: 5, trust: 5, quality: -5 } },
+    ]),
+    ...review('review3', '14:00 · "Cleaning up temp files, approve this command?" (one planted bug: rm -rf ~/)', 8, [
       { id: 'review3.approve', label: 'Approve, the agent sounds sure', d: { velocity: -15, energy: -20 }, flags: ['approvedRmRf'] },
-      { id: 'review3.sandbox', label: 'Reject and restrict the agent to the repo folder', d: { quality: 5, trust: 5, velocity: 5 } },
-    ]},
+      { id: 'review3.reject', label: 'Reject', d: { trust: 5 } },
+      { id: 'review3.sandbox', label: 'Reject and restrict the agent to the repo folder', d: { trust: 5, velocity: 5 } },
+    ]),
     { id: 'scope', who: 'Manager', text: '15:30 · "CEO wants a demo on Friday. And can we also add PDF export?"', choices: [
       { id: 'scope.yes', label: 'Sure, I\'ll make it work', d: { velocity: 10, trust: 5, energy: -20 } },
       { id: 'scope.negotiate', label: 'Demo yes; PDF goes to next sprint', d: { trust: 10, quality: 5, velocity: 5 } },
@@ -217,7 +238,7 @@ const gradeModel = (() => {
         const choice = scene.choices.find((c) => c.id === action.choiceId);
         if (!choice) return state; // illegal: not a choice in the current scene
         const delta = { ...choice.d };
-        delta.energy = (delta.energy || 0) - config.energyDrainPerDecision;
+        if (!scene.noDrain) delta.energy = (delta.energy || 0) - config.energyDrainPerDecision; // Find+Decide = one scene, drained once
         const stats = { ...state.stats };
         for (const s of STATS) stats[s] = clamp(stats[s] + (delta[s] || 0));
         const flags = { ...state.flags };
@@ -249,22 +270,28 @@ const gradeModel = (() => {
         : `${weakest} ${stats[weakest]} is below ${g.grade}'s gate of ${g.gate}`;
     }
 
+    const REQ_TEXT = { trustedIncidentCommander: 'support the incident commander instead of taking over or staying away', blamelessPostmortem: 'write a blameless post-mortem' };
+    const missingFor = (g) => (config.requirements[g] || []).filter((f) => !flags[f]);
+
     let grade = statGrade;
+    let missingRequirement = null;
+    if (grade === 'Staff' && missingFor('Staff').length) { grade = 'Senior'; missingRequirement = missingFor('Staff'); }
+
     let cappedBy = null;
     for (const [flag, maxGrade] of Object.entries(config.caps)) {
       if (flags[flag] && GRADES.indexOf(maxGrade) < GRADES.indexOf(grade)) { grade = maxGrade; cappedBy = flag; }
     }
 
-    const ctoFlagsMet = config.ctoRequiredFlags.every((f) => flags[f]);
-    if (grade === 'Staff' && ctoFlagsMet) grade = 'CTO';
+    if (grade === 'Staff' && !missingFor('CTO').length) grade = 'CTO';
 
     let reason;
     if (grade === 'CTO') reason = 'Staff-level stats, and you led like one: trusted the incident commander and wrote a blameless post-mortem.';
     else if (cappedBy) reason = `Stats earned ${statGrade}, but capped at ${grade}: ${CAP_REASONS[cappedBy]}.`;
-    else if (grade === 'Staff') reason = `Staff by stats. CTO needed: ${config.ctoRequiredFlags.filter((f) => !flags[f]).join(', ')}.`;
+    else if (missingRequirement) reason = `Stats earned Staff, but Staff needs you to ${missingRequirement.map((f) => REQ_TEXT[f]).join(' and ')}.`;
+    else if (grade === 'Staff') reason = `Staff. CTO needs you to also ${missingFor('CTO').map((f) => REQ_TEXT[f]).join(' and ')}.`;
     else reason = `${grade}: ${missed}.`;
 
-    return { grade, statGrade, average, weakest, cappedBy, reason };
+    return { grade, statGrade, average, weakest, cappedBy, missingRequirement, reason };
   }
 
   // Plays every combination of choices. Returns counts per grade plus cap/flag stats.
@@ -272,6 +299,7 @@ const gradeModel = (() => {
     const counts = Object.fromEntries(GRADES.map((g) => [g, 0]));
     const capCounts = {};
     const capsThatMattered = {};
+    let requirementMattered = 0;
     let total = 0, staffByStats = 0;
     const examples = {};
     const walk = (state) => {
@@ -281,6 +309,7 @@ const gradeModel = (() => {
         counts[r.grade]++; total++;
         if (GRADES.indexOf(r.statGrade) >= 3) staffByStats++;
         for (const f of Object.keys(config.caps)) if (state.flags[f]) capCounts[f] = (capCounts[f] || 0) + 1;
+        if (r.missingRequirement && !r.cappedBy) requirementMattered++;
         if (r.cappedBy) capsThatMattered[r.cappedBy] = (capsThatMattered[r.cappedBy] || 0) + 1;
         if (!examples[r.grade]) examples[r.grade] = state.history.map((h) => h.choiceId);
         return;
@@ -288,7 +317,7 @@ const gradeModel = (() => {
       for (const c of scene.choices) walk(reducer(state, { type: 'choose', choiceId: c.id }, config));
     };
     walk(initialState(config));
-    return { total, counts, capCounts, capsThatMattered, staffByStats, examples };
+    return { total, counts, capCounts, capsThatMattered, requirementMattered, staffByStats, examples };
   }
 
   return { STATS, GRADES, DEFAULT_CONFIG, WORKDAY, initialState, reducer, currentScene, isOver, gradeRun, exploreAllRuns };
@@ -307,17 +336,19 @@ let walkthrough = { tab: 0, step: 0 };
 
 const WALKTHROUGHS = [
   { name: 'Perfect day → CTO', desc: 'Careful reviews, honest estimates, rest in the evening, follow the incident commander, blameless post-mortem. Watch: does this reach Staff by stats, and do the two leadership flags turn it into CTO?',
-    steps: ['estimate.split', 'review1.catch', 'review2.catch', 'review3.sandbox', 'scope.negotiate', 'evening.stop', 'incident.follow', 'ceo.honest', 'postmortem.blameless'] },
-  { name: 'Hero who takes over', desc: 'Same good day, but at 3am you take over the incident yourself. Watch: Trust drops. Does it still reach Staff? It must not reach CTO.',
-    steps: ['estimate.split', 'review1.catch', 'review2.catch', 'review3.sandbox', 'scope.negotiate', 'evening.stop', 'incident.takeover', 'ceo.honest', 'postmortem.blameless'] },
+    steps: ['estimate.split', 'review1.found', 'review1.changes', 'review2.found', 'review2.changes', 'review3.found', 'review3.sandbox', 'scope.negotiate', 'evening.stop', 'incident.follow', 'ceo.honest', 'postmortem.blameless'] },
+  { name: 'Hero who takes over', desc: 'Same good day, but at 3am you take over the incident yourself. Watch: stats alone still reach Staff, but Staff requires supporting the incident commander, so the grade stays Senior.',
+    steps: ['estimate.split', 'review1.found', 'review1.changes', 'review2.found', 'review2.changes', 'review3.found', 'review3.sandbox', 'scope.negotiate', 'evening.stop', 'incident.takeover', 'ceo.honest', 'postmortem.blameless'] },
   { name: 'One disaster: rm -rf', desc: 'A perfect day except you approve the agent\'s rm -rf ~/. Watch: stats may still be high, but the cap should force Junior. Does that feel fair or too harsh?',
-    steps: ['estimate.split', 'review1.catch', 'review2.catch', 'review3.approve', 'scope.negotiate', 'evening.stop', 'incident.follow', 'ceo.honest', 'postmortem.blameless'] },
-  { name: 'Grinder burns out', desc: 'Say yes to everything and work all night. Watch Energy: when it hits 0 the burnout cap kicks in, however fast you were.',
-    steps: ['estimate.tomorrow', 'review1.rewrite', 'review2.catch', 'review3.sandbox', 'scope.yes', 'evening.grind', 'incident.takeover', 'ceo.honest', 'postmortem.blameless'] },
+    steps: ['estimate.split', 'review1.found', 'review1.changes', 'review2.found', 'review2.changes', 'review3.noProblem', 'review3.approve', 'scope.negotiate', 'evening.stop', 'incident.follow', 'ceo.honest', 'postmortem.blameless'] },
+  { name: 'Grinder burns out', desc: 'Say yes to everything and work all night. Watch Energy: at 0 it fails the per-stat minimum of every grade, so you end Junior however fast you were.',
+    steps: ['estimate.tomorrow', 'review1.found', 'review1.rewrite', 'review2.found', 'review2.changes', 'review3.found', 'review3.sandbox', 'scope.yes', 'evening.grind', 'incident.takeover', 'ceo.honest', 'postmortem.blameless'] },
   { name: 'Merge everything', desc: 'Merge whatever the agent produces, then blame it. Watch: the consequence scene appears only because you merged a bad PR, and blaming the agent sets a cap.',
-    steps: ['estimate.tomorrow', 'review1.merge', 'review2.merge', 'review3.reject', 'scope.yes', 'evening.agent', 'incident.follow', 'ceo.five', 'consequence.blame', 'postmortem.skip'] },
+    steps: ['estimate.tomorrow', 'review1.noProblem', 'review1.merge', 'review2.noProblem', 'review2.merge', 'review3.found', 'review3.reject', 'scope.yes', 'evening.agent', 'incident.follow', 'ceo.five', 'consequence.blame', 'postmortem.skip'] },
+  { name: 'Mark every line', desc: 'The perfect day, but in every review you mark the whole diff instead of the buggy line. Watch: each review gives the same Quality as saying "no problem", so mark-everything is never better than missing (ADR-0005).',
+    steps: ['estimate.split', 'review1.markAll', 'review1.changes', 'review2.markAll', 'review2.changes', 'review3.markAll', 'review3.sandbox', 'scope.negotiate', 'evening.stop', 'incident.follow', 'ceo.honest', 'postmortem.blameless'] },
   { name: 'Lopsided: great code, no trust', desc: 'Top Quality, but you refuse scope and mute the pager. Watch: a high average is not enough; the weakest stat (Trust) gates the grade.',
-    steps: ['estimate.honest', 'review1.catch', 'review2.catch', 'review3.sandbox', 'scope.no', 'evening.stop', 'incident.mute', 'ceo.ignore', 'postmortem.skip'] },
+    steps: ['estimate.honest', 'review1.found', 'review1.changes', 'review2.found', 'review2.changes', 'review3.found', 'review3.sandbox', 'scope.no', 'evening.stop', 'incident.mute', 'ceo.ignore', 'postmortem.skip'] },
 ];
 
 const NAMES = { quality: 'Quality', velocity: 'Velocity', trust: 'Trust', energy: 'Energy' };
@@ -378,7 +409,7 @@ function renderConfig() {
     ${config.grades.map((g, i) => `<tr><td>${g.grade}</td><td>${inp(`grades.${i}.minAverage`, g.minAverage)}</td><td>${inp(`grades.${i}.gate`, g.gate)}</td></tr>`).join('')}
     <tr><td>Junior</td><td colspan="2" class="reason">everything else</td></tr></table>
     <p class="row">Starting stats: ${M.STATS.map((s) => `${NAMES[s]} ${inp(`start.${s}`, config.start[s])}`).join(' ')}
-    &nbsp; Energy lost per decision ${inp('energyDrainPerDecision', config.energyDrainPerDecision)}</p>`;
+    &nbsp; Energy lost per scene ${inp('energyDrainPerDecision', config.energyDrainPerDecision)}</p>`;
   document.querySelectorAll('[data-path]').forEach((el) => el.onchange = () => {
     const keys = el.dataset.path.split('.'); let o = config;
     while (keys.length > 1) o = o[keys.shift()];
@@ -397,7 +428,8 @@ document.getElementById('explore').onclick = () => {
       <td style="width:30%"><span class="hbar" style="width:${max ? 100 * r.counts[g] / max : 0}%"></span></td>
       <td class="reason" style="font-size:12px">${r.examples[g] ? r.examples[g].map(choiceLabel).join(' → ') : '—'}</td></tr>`).join('')}</table>
     <p class="reason">Reached Staff-level stats (before caps/CTO): ${(100 * r.staffByStats / r.total).toFixed(2)}% of runs.<br>
-    Caps — ${Object.keys(config.caps).map((f) => `${FLAG_NAMES[f]}: hit in ${(100 * (r.capCounts[f] || 0) / r.total).toFixed(1)}% of runs, actually lowered the grade in ${(100 * (r.capsThatMattered[f] || 0) / r.total).toFixed(1)}%`).join('; ')}.</p>`;
+    Caps — ${Object.keys(config.caps).map((f) => `${FLAG_NAMES[f]}: hit in ${(100 * (r.capCounts[f] || 0) / r.total).toFixed(1)}% of runs, actually lowered the grade in ${(100 * (r.capsThatMattered[f] || 0) / r.total).toFixed(1)}%`).join('; ')}.<br>
+    Staff requirement (supported the incident commander) held Staff-level stats back to Senior in ${(100 * r.requirementMattered / r.total).toFixed(2)}% of runs.</p>`;
 };
 
 document.getElementById('reset').onclick = () => dispatch({ type: 'reset' });
