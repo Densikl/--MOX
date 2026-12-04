@@ -27,7 +27,7 @@ export function EndScreen({ summary, onReplay }: Props) {
         <p className="end-verdict">{verdict}</p>
       </section>
 
-      <section className="card" aria-labelledby="end-stats">
+      <section className="card end-stats-card" aria-labelledby="end-stats">
         <h2 id="end-stats" className="card-kicker">
           Статы
         </h2>
@@ -51,7 +51,7 @@ export function EndScreen({ summary, onReplay }: Props) {
       </section>
 
       {recap.length > 0 ? (
-        <section className="card" aria-labelledby="end-recap">
+        <section className="card end-recap-card" aria-labelledby="end-recap">
           <h2 id="end-recap" className="card-kicker">
             Ключевые решения
           </h2>
