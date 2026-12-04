@@ -1,0 +1,11 @@
+# Only the app sources are needed to build. Everything else stays out of the deployment.
+.agents/
+.claude/
+docs/
+research/
+prototypes/
+Notes.md
+AI_WORKLOG.md
+GLOSSARY.md
+CLAUDE.md
+skills-lock.json
