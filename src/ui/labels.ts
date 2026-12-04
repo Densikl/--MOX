@@ -1,0 +1,30 @@
+import { STATS } from '../engine/types'
+import type { Delta, Sender, Stat } from '../engine/types'
+
+/** The made-up messenger (ADR 0005: no imitation of a real product). */
+export const MESSENGER_NAME = 'Пинг'
+export const CHANNEL_NAME = '# team-checkout'
+
+/** How each sender appears in the chat. Name colours keep 4.5:1 contrast on a white bubble. */
+export const SENDERS: Record<Sender, { name: string; avatar: string; color: string }> = {
+  manager: { name: 'Ольга · менеджер', avatar: '👩‍💼', color: '#be185d' },
+  agent: { name: 'Шустрик · агент', avatar: '🤖', color: '#0e7490' },
+  teammate: { name: 'Миша · сеньор', avatar: '🧔', color: '#6d28d9' },
+  alerts: { name: 'Алерты', avatar: '🚨', color: '#b45309' },
+  ceo: { name: 'Гендир', avatar: '👔', color: '#374151' },
+  you: { name: 'Вы', avatar: '🧑‍💻', color: '#4338ca' },
+}
+
+export const STAT_LABELS: Record<Stat, string> = {
+  quality: 'Качество',
+  velocity: 'Скорость',
+  trust: 'Доверие',
+  energy: 'Энергия',
+}
+
+/** The non-zero stat changes of a delta, in stat order. */
+export function deltaEntries(delta: Delta): [Stat, number][] {
+  return STATS.filter((s) => delta[s]).map((s) => [s, delta[s]!])
+}
+
+export const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`)

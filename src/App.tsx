@@ -1,8 +1,146 @@
+import { useEffect, useReducer, useRef, useState } from 'react'
+import type { AnimationEvent } from 'react'
+import { demoWorkday } from './content/demoWorkday'
+import { gradeRun } from './engine/grade'
+import { currentDecision, currentScene, gameReducer, initialState } from './engine/reducer'
+import type { SpotTheBugDecision } from './engine/types'
+import { Chat } from './ui/Chat'
+import { buildChat } from './ui/chatLog'
+import { DiffSheet } from './ui/DiffSheet'
+import { CHANNEL_NAME, MESSENGER_NAME } from './ui/labels'
+import { ReplyPanel } from './ui/ReplyPanel'
+import { StatsBar } from './ui/StatsBar'
+import { visibleStats } from './ui/visibleStats'
+
+/** Gap between new chat items appearing, in ms. */
+const STAGGER_MS = 450
+
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
 export default function App() {
+  const [game, dispatch] = useReducer(gameReducer, demoWorkday, initialState)
+  const [run, setRun] = useState(0)
+  /** The PR open in the review sheet. */
+  const [sheet, setSheet] = useState<SpotTheBugDecision | null>(null)
+  /** Lines marked in the open Find step, not yet submitted. */
+  const [pendingMarks, setPendingMarks] = useState<number[]>([])
+  /** The coach mark shows once per run, until the first line is tapped. */
+  const [coachSeen, setCoachSeen] = useState(false)
+
+  const items = buildChat(game)
+  const scene = currentScene(game)
+  const decision = currentDecision(game)
+  const findId = decision?.kind === 'spot-the-bug' ? decision.id : null
+  const { stats, flash } = visibleStats(game)
+
+  // Items added since the last render fade in one after another; a restart shows everything anew.
+  const [seen, setSeen] = useState({ count: 0, firstNew: 0 })
+  if (items.length !== seen.count) {
+    setSeen({ count: items.length, firstNew: items.length < seen.count ? 0 : seen.count })
+  }
+  const newCount = items.length - seen.firstNew
+  const repliesDelay = newCount * STAGGER_MS
+
+  // Keyboard play: once the new replies appear, move focus to them if it was lost with the old buttons.
+  const repliesRef = useRef<HTMLDivElement>(null)
+  const chatRef = useRef<HTMLElement>(null)
+  const focusRepliesIfLost = () => {
+    const lost = !document.activeElement || document.activeElement === document.body
+    if (lost) repliesRef.current?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true })
+  }
+  // With reduced motion nothing animates, so there is no animation event to hook into.
+  useEffect(() => {
+    if (!prefersReducedMotion()) return
+    focusRepliesIfLost()
+    chatRef.current?.scrollTo({ top: chatRef.current.scrollHeight })
+  }, [game.history.length, run])
+
+  const onItemAppears = (e: AnimationEvent) => {
+    if ((e.target as Element).classList.contains('enter')) {
+      ;(e.target as Element).scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    }
+  }
+
+  const toggleLine = (line: number) => {
+    setCoachSeen(true)
+    setPendingMarks((m) => (m.includes(line) ? m.filter((l) => l !== line) : [...m, line]))
+  }
+  const submitFind = (lines: number[]) => {
+    dispatch({ type: 'mark', lines })
+    setPendingMarks([])
+    setSheet(null)
+  }
+  const restart = () => {
+    dispatch({ type: 'restart' })
+    setRun((r) => r + 1)
+    setSheet(null)
+    setPendingMarks([])
+    setCoachSeen(false)
+  }
+
+  const sheetRevealed = sheet !== null && items.some((i) => i.kind === 'reveal' && i.decision.id === sheet.id)
+  const sheetMarks =
+    sheet === null
+      ? []
+      : sheet.id === findId
+        ? pendingMarks
+        : (game.history.find((h) => h.decisionId === sheet.id)?.marked ?? [])
+
+  const repliesProps = { className: 'enter', style: { animationDelay: `${repliesDelay}ms` } }
+
   return (
-    <main className="app">
-      <h1>Симулятор разработчика</h1>
-      <p>Скоро здесь начнётся рабочий день.</p>
-    </main>
+    <div className="app">
+      <header className="top">
+        <div className="channel">
+          <h1>{CHANNEL_NAME}</h1>
+          <span className="messenger">{MESSENGER_NAME}</span>
+        </div>
+        <StatsBar stats={stats} flash={flash} flashKey={game.history.length} />
+      </header>
+
+      <main className="chat" ref={chatRef} onAnimationStart={onItemAppears} aria-live="polite" aria-relevant="additions">
+        <Chat
+          items={items}
+          firstNew={seen.firstNew}
+          stagger={STAGGER_MS}
+          activeFindId={findId}
+          pendingMarks={pendingMarks}
+          onOpenPr={setSheet}
+        />
+      </main>
+
+      <div ref={repliesRef} key={`${run}-${game.history.length}`} onAnimationEnd={focusRepliesIfLost}>
+        {scene && decision ? (
+          <ReplyPanel
+            scene={scene}
+            decision={decision}
+            onChoose={(choiceId) => dispatch({ type: 'choose', choiceId })}
+            onOpenFind={() => decision.kind === 'spot-the-bug' && setSheet(decision)}
+            {...repliesProps}
+          />
+        ) : (
+          // Placeholder until the end screen (DEN-11).
+          <div className="replies enter" style={repliesProps.style}>
+            <p className="replies-label">Рабочий день окончен. Грейд: {gradeRun(game.stats, game.flags).grade}</p>
+            <button type="button" className="btn btn-primary" onClick={restart}>
+              Сыграть заново
+            </button>
+          </div>
+        )}
+      </div>
+
+      {sheet ? (
+        <DiffSheet
+          decision={sheet}
+          marked={sheetMarks}
+          findActive={sheet.id === findId}
+          revealBug={sheetRevealed}
+          coach={!coachSeen}
+          onToggle={toggleLine}
+          onSubmit={submitFind}
+          onClose={() => setSheet(null)}
+        />
+      ) : null}
+    </div>
   )
 }
