@@ -52,7 +52,7 @@ describe('endSummary: grade and reason', () => {
     expect(end.reason).toBe('Средний по статам 70, и ни один стат не ниже 50.')
   })
 
-  it('CTO: Staff stats plus both leadership moves', () => {
+  it('CTO: Staff stats plus both leadership flags', () => {
     const lead = scene('lead', [
       { id: 'lead', label: 'Lead', delta: {}, flags: ['trustedIncidentCommander', 'blamelessPostmortem'] },
     ])
@@ -76,11 +76,11 @@ describe('endSummary: recap of key decisions', () => {
   const lunch = scene('lunch', [{ id: 'eat', label: 'Eat', delta: {} }])
   const pager = scene('pager', [{ id: 'answer', label: 'Answer the page', delta: {} }], 'The pager')
 
-  it('lists the key decisions the player made, in play order, with the stronger move and the source', () => {
+  it('lists the key decisions the player made, in play order, with the stronger choice and the true-story card', () => {
     const run = play([estimate, lunch, pager], choose('tomorrow'), choose('eat'), choose('answer'))
     expect(endSummary(run).recap).toEqual([
-      { title: 'The estimate', picked: 'Tomorrow!', better: 'Give an honest estimate', source: { ...card, title: 'estimate story' } },
-      { title: 'The pager', picked: 'Answer the page', better: null, source: { ...card, title: 'pager story' } },
+      { title: 'The estimate', picked: 'Tomorrow!', better: 'Give an honest estimate', trueStory: { ...card, title: 'estimate story' } },
+      { title: 'The pager', picked: 'Answer the page', better: null, trueStory: { ...card, title: 'pager story' } },
     ])
   })
 
@@ -110,14 +110,15 @@ describe('endSummary: recap of key decisions', () => {
 
   it.each([
     ['found', [2], 'Баг найден', null],
-    ['missed', [], 'Баг пропущен', 'The agent weakened the test.'],
-    ['marked the wrong lines', [0], 'Отмечены не те строки', 'The agent weakened the test.'],
-  ])('spot-the-bug, %s', (_, lines, picked, better) => {
+    ['found, plus extra lines', [0, 2], 'Баг найден, но отмечено лишнее', 'Отмечать только строки с багом: каждая лишняя стоит Качества.'],
+    ['missed', [], 'Баг пропущен', 'Найти баг до мержа. The agent weakened the test.'],
+    ['marked the wrong lines', [0], 'Отмечены не те строки', 'Найти баг до мержа. The agent weakened the test.'],
+  ] as [string, number[], string, string | null][])('spot-the-bug, %s', (_, lines, picked, better) => {
     const run = play([review], mark(...lines), choose('merge'))
-    expect(endSummary(run).recap).toEqual([{ title: 'The weakened test', picked, better, source: card }])
+    expect(endSummary(run).recap).toEqual([{ title: 'The weakened test', picked, better, trueStory: card }])
   })
 
-  it('shows at most 4, dropping the strong moves first', () => {
+  it('shows at most 4, dropping the strong choices first', () => {
     const key = (id: string, better?: string) => scene(id, [{ id: 'go', label: id, delta: {}, better }], id)
     const scenes = [key('a', 'A+'), key('b'), key('c', 'C+'), key('d', 'D+'), key('e', 'E+')]
     const run = play(scenes, ...scenes.map(() => choose('go')))
@@ -134,12 +135,22 @@ describe('endSummary: CTO hint', () => {
   })
 
   it.each([
-    ['no leadership moves', [], /не обязательно хватать руль/],
+    ['no leadership flags', [], /не обязательно хватать руль/],
     ['trusted the incident commander only', ['trustedIncidentCommander'], /ищет причины, а не виноватых/],
-    ['both moves, but stats short of Staff', ['trustedIncidentCommander', 'blamelessPostmortem'], /дотянуть статы до Staff/],
+    ['both flags, but stats short of Staff', ['trustedIncidentCommander', 'blamelessPostmortem'], /дотянуть статы до Staff/],
   ] as [string, Flag[], RegExp][])('hints at the missing piece: %s', (_, flags, hint) => {
     const run = play([lead(...flags)], choose('lead'))
     expect(endSummary(run).ctoHint).toMatch(/^Выше Staff есть секретный грейд\./)
     expect(endSummary(run).ctoHint).toMatch(hint)
+  })
+
+  it.each([
+    ['lowered the grade', [great, lead('trustedIncidentCommander', 'blamelessPostmortem', 'blamedAgent')], ['shine', 'lead']],
+    ['did not lower the grade', [lead('trustedIncidentCommander', 'blamedAgent')], ['lead']],
+  ] as [string, Scene[], string[]][])('names a cap, which rules CTO out, when one was hit: %s', (_, scenes, choices) => {
+    const run = play(scenes, ...choices.map(choose))
+    expect(endSummary(run).ctoHint).toBe(
+      'Выше Staff есть секретный грейд. Но его закрывает любой потолок, а в этот раз вина за свой мерж ушла на агента.',
+    )
   })
 })

@@ -46,7 +46,7 @@ export interface Choice {
   flags?: Flag[]
   /** Characters' reactions shown in the chat after the player picks this choice. */
   replies?: Message[]
-  /** The stronger move, shown in the end-screen recap when the player picked this choice. Absent: this already was a strong move. */
+  /** The stronger choice, shown in the end-screen recap when the player picked this one. Absent: this already was a strong choice. */
   better?: string
 }
 

@@ -5,13 +5,13 @@ import { REPO_URL, STAT_LABELS, WORKLOG_URL } from './labels'
 import { RichText } from './RichText'
 
 interface Props {
-  data: EndSummary
+  summary: EndSummary
   onReplay: () => void
 }
 
 /** The end of a run: grade, why, the key decisions, a CTO hint, replay and "how this was made" (ADR 0005). */
-export function EndScreen({ data, onReplay }: Props) {
-  const { grade, verdict, reason, stats, weakest, recap, ctoHint } = data
+export function EndScreen({ summary, onReplay }: Props) {
+  const { grade, verdict, reason, stats, weakest, recap, ctoHint } = summary
 
   // The chat it replaces held the focus; start screen readers and keyboards at the grade.
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -69,8 +69,8 @@ export function EndScreen({ data, onReplay }: Props) {
                 ) : (
                   <p className="pos">✅ Сильный ход</p>
                 )}
-                <a href={item.source.url} target="_blank" rel="noopener noreferrer">
-                  {item.source.title} ↗
+                <a href={item.trueStory.url} target="_blank" rel="noopener noreferrer">
+                  {item.trueStory.title} ↗
                 </a>
               </li>
             ))}

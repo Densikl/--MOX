@@ -86,7 +86,7 @@ export default function App() {
   if (showEnd) {
     return (
       <div className="app">
-        <EndScreen data={endSummary(run)} onReplay={restart} />
+        <EndScreen summary={endSummary(run)} onReplay={restart} />
       </div>
     )
   }
