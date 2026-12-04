@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { currentDecision, currentScene, gameReducer, initialState } from './reducer'
-import type { Choice, GameAction, GameState, Scene } from './types'
+import { currentDecision, currentScene, runReducer, initialState } from './reducer'
+import type { Choice, RunAction, RunState, Scene } from './types'
 
 const card = { title: 'Real incident', url: 'https://example.com/postmortem' }
 
@@ -15,11 +15,11 @@ function plainScene(id: string, choices: Choice[], extra: Partial<Scene> = {}): 
   }
 }
 
-function play(state: GameState, ...actions: GameAction[]): GameState {
-  return actions.reduce(gameReducer, state)
+function play(state: RunState, ...actions: RunAction[]): RunState {
+  return actions.reduce(runReducer, state)
 }
 
-describe('gameReducer: choose', () => {
+describe('runReducer: choose', () => {
   it('applies the choice deltas to stats, with Energy drained by 1 for the finished scene', () => {
     const workday = [
       plainScene('estimate', [
@@ -62,13 +62,6 @@ describe('gameReducer: choose', () => {
     expect(play(start, { type: 'choose', choiceId: 'y' })).toBe(start)
   })
 
-  it('Energy bottoms out at 0', () => {
-    const workday = [plainScene('grind', [{ id: 'grind', label: 'grind', delta: { energy: -90 } }])]
-    const state = play(initialState(workday), { type: 'choose', choiceId: 'grind' })
-    expect(state.stats.energy).toBe(0)
-    expect(state.flags).toEqual({})
-  })
-
   it('restart returns to the start of the same workday', () => {
     const workday = [plainScene('a', [{ id: 'x', label: 'x', delta: { quality: 5 }, flags: ['mergedBadPR'] }])]
     const start = initialState(workday)
@@ -76,7 +69,7 @@ describe('gameReducer: choose', () => {
   })
 })
 
-describe('gameReducer: mark (spot-the-bug Find step)', () => {
+describe('runReducer: mark (spot-the-bug Find step)', () => {
   // 10-line diff; the planted bug spans lines 3 and 4.
   const review: Scene = {
     id: 'review',

@@ -98,7 +98,7 @@ export interface HistoryEntry {
   delta: Delta
 }
 
-export interface GameState {
+export interface RunState {
   workday: Workday
   /** Index of the current scene; equals workday.length when the run is over. */
   sceneIndex: number
@@ -108,7 +108,7 @@ export interface GameState {
   history: HistoryEntry[]
 }
 
-export type GameAction =
+export type RunAction =
   | { type: 'choose'; choiceId: string }
   | { type: 'mark'; lines: number[] }
   | { type: 'restart' }

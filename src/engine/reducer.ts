@@ -4,8 +4,8 @@ import type {
   Delta,
   Flag,
   Flags,
-  GameAction,
-  GameState,
+  RunAction,
+  RunState,
   HistoryEntry,
   Scene,
   Stats,
@@ -16,7 +16,7 @@ export const START_STATS: Stats = { quality: 50, velocity: 50, trust: 50, energy
 /** Energy lost once per finished scene (a two-step agent review drains once). */
 export const ENERGY_DRAIN_PER_SCENE = 1
 
-/** Spot-the-bug Find step Quality deltas (ADR 0005). Quality only. */
+/** Spot-the-bug Find step Quality deltas: rule in ADR 0005, values in ADR 0004. */
 export const FIND_QUALITY_DELTA = { found: 8, perExtraLine: 2, missed: -6 }
 
 /** Quality delta for marking `lines` in a diff whose planted bug spans `plantedBugLines`. */
@@ -36,7 +36,7 @@ function nextSceneIndex(workday: Workday, from: number, flags: Flags): number {
   return i
 }
 
-export function initialState(workday: Workday): GameState {
+export function initialState(workday: Workday): RunState {
   return {
     workday,
     sceneIndex: nextSceneIndex(workday, 0, {}),
@@ -57,10 +57,10 @@ function applyDelta(stats: Stats, delta: Delta): Stats {
 
 /** Applies a resolved decision and advances to the next decision or scene. */
 function resolveDecision(
-  state: GameState,
+  state: RunState,
   entry: Omit<HistoryEntry, 'sceneId' | 'decisionId'>,
   newFlags: Flag[] = [],
-): GameState {
+): RunState {
   const scene = state.workday[state.sceneIndex]
   const decision = scene.decisions[state.decisionIndex]
   const sceneFinished = state.decisionIndex === scene.decisions.length - 1
@@ -83,16 +83,16 @@ function resolveDecision(
 }
 
 /** The scene being played, or null when the run is over. */
-export function currentScene(state: GameState): Scene | null {
+export function currentScene(state: RunState): Scene | null {
   return state.workday[state.sceneIndex] ?? null
 }
 
 /** The decision awaiting the player, or null when the run is over. */
-export function currentDecision(state: GameState): Decision | null {
+export function currentDecision(state: RunState): Decision | null {
   return currentScene(state)?.decisions[state.decisionIndex] ?? null
 }
 
-export function gameReducer(state: GameState, action: GameAction): GameState {
+export function runReducer(state: RunState, action: RunAction): RunState {
   switch (action.type) {
     case 'choose': {
       const decision = currentDecision(state)

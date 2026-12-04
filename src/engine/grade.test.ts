@@ -9,7 +9,7 @@ const stats = (quality: number, velocity: number, trust: number, energy: number)
   energy,
 })
 
-// Grade ladder (prototype): average threshold / gate — Staff 65/50, Senior 60/40, Middle 48/25, else Junior.
+// Grade ladder (ADR 0004): average threshold / gate — Staff 65/50, Senior 60/40, Middle 48/25, else Junior.
 describe('gradeRun: average against thresholds, gated by the weakest stat', () => {
   it.each([
     ['avg 62, weakest 55', stats(65, 60, 68, 55), 'Senior'],
@@ -35,11 +35,11 @@ describe('gradeRun: average against thresholds, gated by the weakest stat', () =
 })
 
 const staffStats = stats(70, 70, 70, 60)
-const leader: Flags = { trustedIncidentCommander: true }
+const trustedIC: Flags = { trustedIncidentCommander: true }
 
 describe('gradeRun: Staff', () => {
   it('Staff-level stats → Staff, with or without trusting the incident commander', () => {
-    expect(gradeRun(staffStats, leader).grade).toBe('Staff')
+    expect(gradeRun(staffStats, trustedIC).grade).toBe('Staff')
     expect(gradeRun(staffStats, {}).grade).toBe('Staff')
   })
 })
@@ -50,7 +50,7 @@ describe('gradeRun: caps', () => {
     ['blamedAgent', 'Senior'],
     ['tookOverIncident', 'Senior'],
   ] as const)('%s caps Staff-level stats at %s', (flag, grade) => {
-    const result = gradeRun(staffStats, { ...leader, [flag]: true })
+    const result = gradeRun(staffStats, { ...trustedIC, [flag]: true })
     expect(result.grade).toBe(grade)
     expect(result.statGrade).toBe('Staff')
     expect(result.cappedBy).toBe(flag)
@@ -63,7 +63,7 @@ describe('gradeRun: caps', () => {
   })
 
   it('Energy at 0 is not a cap: the gate alone holds the grade at Junior', () => {
-    const result = gradeRun(stats(90, 90, 90, 0), leader)
+    const result = gradeRun(stats(90, 90, 90, 0), trustedIC)
     expect(result.grade).toBe('Junior')
     expect(result.cappedBy).toBeNull()
     expect(result.shortOf).toEqual({ grade: 'Middle', because: 'gate' })
@@ -87,10 +87,6 @@ describe('gradeRun: CTO ending', () => {
 
   it('a blameless post-mortem without trusting the incident commander stays Staff', () => {
     expect(gradeRun(staffStats, { blamelessPostmortem: true }).grade).toBe('Staff')
-  })
-
-  it('trusting the incident commander without a blameless post-mortem stays Staff', () => {
-    expect(gradeRun(staffStats, leader).grade).toBe('Staff')
   })
 
   it('leadership flags do not lift Senior-level stats', () => {

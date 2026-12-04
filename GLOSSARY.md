@@ -16,7 +16,7 @@ Terms used in code, issues and docs. Use these words, not synonyms.
 | **Grade** | The end result: Junior, Middle, Senior, Staff, or CTO. | rank, level |
 | **Gate** | The minimum every stat must reach for a grade. | threshold (use "threshold" only for the average) |
 | **Cap** | A flag that limits the maximum grade regardless of stats (e.g. approved `rm -rf ~/`, took over the incident). | penalty |
-| **CTO ending** | Secret grade: Staff-level stats plus the required leadership flags. | |
+| **CTO ending** | Secret grade: an uncapped Staff grade plus the leadership flags (trusted the incident commander, blameless post-mortem). | |
 | **Agent review** | A scene where the player reviews AI-agent output using spot-the-bug. | PR scene |
 | **Spot-the-bug** | Two-step mechanic: (1) mark the line(s) of the planted bug, or answer "no problem"; (2) choose what to do with the PR. | |
 | **Planted bug** | The one deliberate mistake in an agent's diff the player should find. May span several lines; marking any one of them counts as found. | |

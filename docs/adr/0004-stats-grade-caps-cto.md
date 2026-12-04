@@ -15,6 +15,7 @@ Stats pull against each other (Quality ↔ Velocity, Velocity ↔ Energy, Trust 
 ## Update 2026-12-04: concrete values (DEN-8)
 Settled with the grade-model prototype and implemented in `src/engine/grade.ts`:
 - **Ladder** (average threshold / gate): Staff 65 / 50, Senior 60 / 40, Middle 48 / 25, otherwise Junior. Stats start at 50, Energy at 70; each finished scene costs 1 Energy.
+- **Spot-the-bug Find** (rule in ADR 0005): finding the planted bug +8 Quality, each extra marked line −2, never below the miss penalty of −6.
 - **Caps**: approving `rm -rf ~/` → Junior; blaming the agent for a PR you merged → Senior; taking over the incident from the incident commander → Senior. A cap never raises a grade; when several apply, the lowest wins.
 - **CTO**: an uncapped Staff grade plus both leadership flags: trusted the incident commander and wrote a blameless post-mortem. Any cap rules CTO out.
 

@@ -65,7 +65,7 @@ export function gradeRun(stats: Stats, flags: Flags): GradeResult {
     }
   }
 
-  if (grade === 'Staff' && CTO_REQUIRES.every((f) => flags[f])) grade = 'CTO'
+  if (grade === 'Staff' && cappedBy === null && CTO_REQUIRES.every((f) => flags[f])) grade = 'CTO'
 
   return { grade, statGrade, average, weakest, shortOf, cappedBy }
 }

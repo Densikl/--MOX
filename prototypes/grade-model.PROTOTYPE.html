@@ -130,10 +130,8 @@ const gradeModel = (() => {
     //  'none'        (C): no Staff effect. CTO needs trusting the IC + blameless post-mortem.
     incidentRule: 'cap', // chosen in DEN-8 (ADR 0004)
     // Requirement: the behaviour that defines a grade. Missing it drops you one grade.
-    requirements: {
-      Staff: ['trustedIncidentCommander'],
-      CTO: ['blamelessPostmortem'], // on top of Staff
-    },
+    // Set from incidentRule by effectiveConfig.
+    requirements: { Staff: [], CTO: ['trustedIncidentCommander', 'blamelessPostmortem'] },
   };
 
   const CAP_REASONS = {
@@ -261,12 +259,13 @@ const gradeModel = (() => {
 
   // Applies the incidentRule switch to caps and requirements.
   function effectiveConfig(config) {
-    const rule = config.incidentRule || 'requirement';
-    if (rule === 'requirement') return config;
+    const rule = config.incidentRule || 'cap';
     return {
       ...config,
       caps: rule === 'cap' ? { ...config.caps, tookOverIncident: 'Senior' } : config.caps,
-      requirements: { Staff: [], CTO: ['trustedIncidentCommander', 'blamelessPostmortem'] },
+      requirements: rule === 'requirement'
+        ? { Staff: ['trustedIncidentCommander'], CTO: ['blamelessPostmortem'] }
+        : { Staff: [], CTO: ['trustedIncidentCommander', 'blamelessPostmortem'] },
     };
   }
 
@@ -455,7 +454,7 @@ document.getElementById('explore').onclick = () => {
     <p class="reason">Reached Staff-level stats (before caps/CTO): ${(100 * r.staffByStats / r.total).toFixed(2)}% of runs.<br>
     Caps — ${Object.keys(config.caps).map((f) => `${FLAG_NAMES[f]}: hit in ${(100 * (r.capCounts[f] || 0) / r.total).toFixed(1)}% of runs, actually lowered the grade in ${(100 * (r.capsThatMattered[f] || 0) / r.total).toFixed(1)}%`).join('; ')}.<br>
     Caps — ${Object.keys(M.effectiveConfig(config).caps).filter((f) => !(f in config.caps)).map((f) => `${FLAG_NAMES[f]}: hit in ${(100 * (r.capCounts[f] || 0) / r.total).toFixed(1)}% of runs, actually lowered the grade in ${(100 * (r.capsThatMattered[f] || 0) / r.total).toFixed(1)}%`).join('; ') || 'no extra caps from the incident rule'}.<br>
-    Staff requirement (supported the incident commander) held Staff-level stats back to Senior in ${(100 * r.requirementMattered / r.total).toFixed(2)}% of runs.</p>`;
+    ${config.incidentRule === 'requirement' ? `Staff requirement (supported the incident commander) held Staff-level stats back to Senior in ${(100 * r.requirementMattered / r.total).toFixed(2)}% of runs.` : ''}</p>`;
 };
 
 document.getElementById('compare').onclick = () => {
