@@ -16,6 +16,7 @@ export const demoWorkday: Workday = [
       {
         kind: 'choice',
         id: 'estimate.decide',
+        recapTitle: 'Оценка экспорта в CSV',
         prompt: 'Твоя оценка:',
         choices: [
           {
@@ -30,6 +31,7 @@ export const demoWorkday: Workday = [
             delta: { velocity: 8, trust: -3 },
             flags: ['overpromised'],
             replies: [{ from: 'manager', text: 'Вот это я понимаю! 🔥' }],
+            better: 'Честная оценка с запасом на проверку кода агента.',
           },
         ],
       },
@@ -51,6 +53,7 @@ export const demoWorkday: Workday = [
       {
         kind: 'spot-the-bug',
         id: 'review-weakened-test.find',
+        recapTitle: 'Ревью PR со «скидками»',
         title: 'PR #142 · fix: discount rounding',
         diff: [
           { change: 'context', text: 'export function applyDiscount(price: number, rate: number) {', file: 'src/pricing/discount.ts' },
@@ -118,6 +121,7 @@ export const demoWorkday: Workday = [
       {
         kind: 'choice',
         id: 'discount-in-prod.decide',
+        recapTitle: 'Скидка 100% в проде',
         choices: [
           {
             id: 'revert',
@@ -131,6 +135,7 @@ export const demoWorkday: Workday = [
             delta: { trust: -10 },
             flags: ['blamedAgent'],
             replies: [{ from: 'manager', text: 'Агент не нажимает кнопку Merge. Ты нажимаешь.' }],
+            better: 'Откатить и признать ошибку: за мерж отвечает тот, кто нажал кнопку.',
           },
         ],
       },

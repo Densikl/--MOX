@@ -1,12 +1,13 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import type { AnimationEvent } from 'react'
 import { demoWorkday } from './content/demoWorkday'
-import { gradeRun } from './engine/grade'
 import { currentDecision, currentScene, runReducer, initialState } from './engine/reducer'
 import type { SpotTheBugDecision } from './engine/types'
 import { Chat } from './ui/Chat'
 import { buildChat } from './ui/chatLog'
 import { DiffSheet } from './ui/DiffSheet'
+import { EndScreen } from './ui/EndScreen'
+import { endSummary } from './ui/endSummary'
 import { CHANNEL_NAME, MESSENGER_NAME } from './ui/labels'
 import { ReplyPanel } from './ui/ReplyPanel'
 import { StatsBar } from './ui/StatsBar'
@@ -27,6 +28,8 @@ export default function App() {
   const [pendingMarks, setPendingMarks] = useState<number[]>([])
   /** The coach mark shows until the player first taps a line or submits a Find step; it stays off after a restart. */
   const [coachSeen, setCoachSeen] = useState(false)
+  /** After the last scene the chat stays up, so its replies and true-story card can be read, until the player asks for results. */
+  const [showEnd, setShowEnd] = useState(false)
 
   const items = buildChat(run)
   const scene = currentScene(run)
@@ -77,6 +80,15 @@ export default function App() {
     setRestartCount((r) => r + 1)
     setSheet(null)
     setPendingMarks([])
+    setShowEnd(false)
+  }
+
+  if (showEnd) {
+    return (
+      <div className="app">
+        <EndScreen summary={endSummary(run)} onReplay={restart} />
+      </div>
+    )
   }
 
   const sheetRevealed = sheet !== null && items.some((i) => i.kind === 'reveal' && i.decision.id === sheet.id)
@@ -120,11 +132,10 @@ export default function App() {
             {...repliesProps}
           />
         ) : (
-          // Placeholder until the end screen (DEN-11).
           <div className="replies enter" style={repliesProps.style}>
-            <p className="replies-label">Рабочий день окончен. Грейд: {gradeRun(run.stats, run.flags).grade}</p>
-            <button type="button" className="btn btn-primary" onClick={restart}>
-              Сыграть заново
+            <p className="replies-label">Рабочий день окончен.</p>
+            <button type="button" className="btn btn-primary" onClick={() => setShowEnd(true)}>
+              Подвести итоги ▸
             </button>
           </div>
         )}
