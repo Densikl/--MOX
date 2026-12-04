@@ -5,8 +5,11 @@ import type { RunAction } from '../engine/types'
 import { validateWorkday } from './validateWorkday'
 import { workday } from './workday'
 
-/** Plays the real workday: a choice id, or the lines marked in a Find step. */
-function play(...steps: (string | number[])[]) {
+/** One step of a run: a choice id, or the lines marked in a Find step. */
+type Step = string | number[]
+
+/** Plays the real workday. */
+function play(...steps: Step[]) {
   const actions: RunAction[] = steps.map((s) =>
     typeof s === 'string' ? { type: 'choose', choiceId: s } : { type: 'mark', lines: s },
   )
@@ -52,11 +55,11 @@ describe('the real workday', () => {
   })
 
   /** Careful reviews, honest planning, following the incident commander, a blameless post-mortem. */
-  const carefulRun = (rmRfReview: (string | number[])[] = [bugIn(2), 'sandbox']) => [
+  const carefulRun = (rmRfFindAndDecide: Step[] = [bugIn(2), 'sandbox']) => [
     'split',
     bugIn(0), 'send-back',
     bugIn(1), 'send-back',
-    ...rmRfReview,
+    ...rmRfFindAndDecide,
     'pr',
     'migrate-and-audit',
     'negotiate',

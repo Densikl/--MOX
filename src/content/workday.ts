@@ -2,7 +2,7 @@ import type { Workday } from '../engine/types'
 
 /**
  * The workday: one day at «Купикот», an online pet-supplies shop, plus the night outage and the next morning.
- * Slot order follows ADR 0001 (as amended for DEN-10); each scene is based on a real incident from research/initial-research.md (ADR 0006).
+ * Slot order follows ADR 0001 (see its 2026-12-04 update); each scene is based on a real incident from research/initial-research.md (ADR 0006).
  * AI-drafted (DEN-10); jokes and facts get a human edit pass in DEN-13.
  */
 export const workday: Workday = [
@@ -117,7 +117,7 @@ export const workday: Workday = [
     trueStory: {
       title: 'Claude 3.7 Sonnet System Card, раздел 6',
       url: 'https://assets.anthropic.com/m/785e231869ea8b3b/original/claude-3-7-sonnet-system-card.pdf',
-      text: 'Anthropic описала, как модель после нескольких неудачных попыток зашивала в код частные случаи под упавшие тесты. Бенчмарки вроде EvilGenie теперь отдельно ловят агентов, которые правят сами тесты.',
+      text: 'Anthropic описала, как в агентном программировании модель после повторных неудач иногда зашивала в код частные случаи, чтобы упавшие тесты прошли. Зелёный CI ещё не значит, что баг исправлен.',
     },
   },
 
@@ -343,7 +343,7 @@ export const workday: Workday = [
           },
           {
             id: 'migrate-only',
-            label: 'Быстро перевести `orders.id` на bigint и закрыть тикет',
+            label: 'Быстро перевести orders.id на bigint и закрыть тикет',
             delta: { velocity: 5, trust: 5, quality: -5 },
             replies: [
               { from: 'alerts', text: '🟢 orders-api: заказы создаются' },

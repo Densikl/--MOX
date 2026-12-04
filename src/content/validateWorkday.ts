@@ -13,6 +13,7 @@ type Report = (problem: string) => void
 
 function validateChoice(choice: Choice, report: Report) {
   if (!choice.label.trim()) report(`choice ${choice.id} has an empty label`)
+  if (choice.label.includes('`')) report(`choice ${choice.id} label has backticks; buttons do not render inline code`)
 
   const entries = Object.entries(choice.delta)
   if (!entries.some(([, value]) => value)) report(`choice ${choice.id} changes no stat`)

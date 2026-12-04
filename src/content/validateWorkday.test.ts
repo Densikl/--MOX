@@ -72,6 +72,12 @@ describe('validateWorkday', () => {
       ])
     })
 
+    it('keeps labels free of inline-code backticks, which reply buttons show literally', () => {
+      expect(withChoices([...choices(), { id: 'c', label: 'Migrate `orders.id`', delta: { trust: 1 } }])).toEqual([
+        'scene s: choice c label has backticks; buttons do not render inline code',
+      ])
+    })
+
     it('needs every choice to change at least one stat', () => {
       expect(withChoices([...choices(), { id: 'c', label: 'C', delta: {} }])).toEqual([
         'scene s: choice c changes no stat',
