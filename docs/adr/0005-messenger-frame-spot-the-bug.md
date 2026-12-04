@@ -3,7 +3,7 @@
 Date: 2026-12-03 · Status: Accepted
 
 ## Decision
-- The whole game is a fake work messenger with its own made-up name (no imitation of a real product's branding). Characters are senders; choices are reply buttons; stats sit in a slim top bar.
+- The whole game is a fake work messenger with its own made-up name (no imitation of a real product's branding). Characters are senders; choices are reply buttons; stats sit in a slim top bar. On desktop (64rem and wider) the frame adds a decorative channel list, stats move to a side panel and the review opens as a centred modal (DEN-19).
 - Every **agent review** scene uses **spot-the-bug**, in two separate steps (other scenes are plain choices):
   1. **Find.** The diff (about 8–15 lines) shows as a collapsed preview in the agent's message; tapping it opens a bottom sheet. A one-time coach mark on the first changed line shows that lines are tappable. The player marks the line(s) of the **planted bug**, or answers "no problem". This step affects Quality only.
   2. **Decide.** Back in the chat, the player chooses what to do with the PR. Each choice is a stat trade-off and shows ▲/▼ per stat on the button; none of them is the right answer.

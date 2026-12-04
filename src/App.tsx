@@ -10,6 +10,7 @@ import { EndScreen } from './ui/EndScreen'
 import { endSummary } from './ui/endSummary'
 import { CHANNEL_NAME, MESSENGER_NAME } from './ui/labels'
 import { ReplyPanel } from './ui/ReplyPanel'
+import { Members, Sidebar } from './ui/MessengerChrome'
 import { StatsBar } from './ui/StatsBar'
 import { visibleStats } from './ui/visibleStats'
 
@@ -85,7 +86,8 @@ export default function App() {
 
   if (showEnd) {
     return (
-      <div className="app">
+      <div className="app app-end">
+        <Sidebar />
         <EndScreen summary={endSummary(run)} onReplay={restart} />
       </div>
     )
@@ -103,13 +105,22 @@ export default function App() {
 
   return (
     <div className="app">
+      <Sidebar />
       <header className="top">
         <div className="channel">
           <h1>{CHANNEL_NAME}</h1>
           <span className="messenger">{MESSENGER_NAME}</span>
         </div>
-        <StatsBar stats={stats} flash={flash} flashKey={run.history.length} />
       </header>
+
+      {/* On phones a slim bar under the channel name; on desktop a side panel (DEN-19). */}
+      <aside className="stats-panel" aria-labelledby="stats-title">
+        <h2 id="stats-title" className="panel-title">
+          Статы
+        </h2>
+        <StatsBar stats={stats} flash={flash} flashKey={run.history.length} />
+        <Members />
+      </aside>
 
       <main className="chat" ref={chatRef} onAnimationStart={onItemAppears} aria-live="polite" aria-relevant="additions">
         <Chat
@@ -122,7 +133,7 @@ export default function App() {
         />
       </main>
 
-      <div ref={repliesRef} key={`${restartCount}-${run.history.length}`} onAnimationEnd={focusRepliesIfLost}>
+      <div ref={repliesRef} className="replies-slot" key={`${restartCount}-${run.history.length}`} onAnimationEnd={focusRepliesIfLost}>
         {scene && decision ? (
           <ReplyPanel
             scene={scene}

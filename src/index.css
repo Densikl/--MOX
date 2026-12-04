@@ -88,8 +88,13 @@ code {
 .top {
   flex: none;
   background: #fff;
-  border-bottom: 1px solid var(--line);
-  padding: calc(env(safe-area-inset-top) + 0.5rem) 0.75rem 0.5rem;
+  padding: calc(env(safe-area-inset-top) + 0.5rem) 0.75rem 0;
+}
+
+/* Desktop-only chrome: the channel list and the members list. */
+.side,
+.members {
+  display: none;
 }
 
 .channel {
@@ -108,13 +113,30 @@ code {
   color: var(--muted);
 }
 
-/* ---------- stats bar ---------- */
+/* ---------- stats bar: the bottom of the top bar on phones ---------- */
+
+.stats-panel {
+  flex: none;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+  padding: 0.375rem 0.75rem 0.5rem;
+}
+
+/* Visually hidden on phones, where the bars explain themselves. */
+.panel-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 
 .stats {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 0.5rem;
-  margin-top: 0.375rem;
 }
 
 .stat {
@@ -713,6 +735,303 @@ button.ln:focus-visible {
 .end-made p {
   flex-basis: 100%;
   text-align: center;
+}
+
+/* ---------- desktop: a messenger window with channels, chat and a stats panel (DEN-19) ---------- */
+
+@media (min-width: 64rem) {
+  :root {
+    background: #c9cdd6;
+  }
+
+  .app {
+    display: grid;
+    /* Side columns shrink below ~1300px so the chat column keeps about 600px at 1024px. */
+    grid-template-columns: clamp(12rem, 18vw, 15rem) minmax(0, 1fr) clamp(14rem, 20vw, 17rem);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'side top panel'
+      'side chat panel'
+      'side replies panel';
+    max-width: 90rem;
+    height: calc(100dvh - 3rem);
+    margin: 1.5rem auto;
+    border-radius: 14px;
+    box-shadow: 0 12px 40px rgb(15 23 42 / 0.18);
+  }
+
+  .app-end {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: 'side end end';
+  }
+
+  /* channel list */
+  .side {
+    grid-area: side;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 1rem 0.75rem;
+    overflow-y: auto;
+    color: #c7cad6;
+    background: #1e1b4b;
+  }
+
+  .side-brand {
+    margin-bottom: 0.75rem;
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  .side-logo {
+    color: #a5b4fc;
+  }
+
+  /* Section headings in the chrome, styled like .card-kicker. */
+  .side-heading,
+  .panel-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+
+  /* On the dark sidebar --muted would fall under 4.5:1. */
+  .side .side-heading {
+    margin-top: 0.75rem;
+    color: #a5a9c4;
+  }
+
+  .side-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 2px;
+    font-size: 0.9375rem;
+  }
+
+  .side-list li {
+    padding: 0.25rem 0.5rem;
+    border-radius: 6px;
+  }
+
+  .side .side-active {
+    font-weight: 700;
+    color: #fff;
+    background: var(--accent);
+  }
+
+  .side-you {
+    margin-top: auto;
+    padding-top: 0.75rem;
+    font-size: 0.875rem;
+    border-top: 1px solid rgb(255 255 255 / 0.12);
+  }
+
+  .side-online {
+    display: block;
+    font-size: 0.75rem;
+    color: #6ee7b7;
+  }
+
+  /* channel header */
+  .top {
+    grid-area: top;
+    padding: 0.875rem 1.25rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .channel h1 {
+    font-size: 1.125rem;
+  }
+
+  /* stats panel */
+  .stats-panel {
+    grid-area: panel;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    overflow-y: auto;
+    border-bottom: 0;
+    border-left: 1px solid var(--line);
+  }
+
+  .panel-title {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .stats {
+    grid-template-columns: 1fr;
+    gap: 0.875rem;
+  }
+
+  .stat {
+    font-size: 0.875rem;
+    color: var(--ink);
+  }
+
+  .stat-bar {
+    height: 8px;
+    margin-top: 4px;
+    border-radius: 4px;
+  }
+
+  .stat-delta {
+    font-size: 0.9375rem;
+  }
+
+  .members {
+    display: block;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .members .side-heading {
+    margin-bottom: 0.375rem;
+  }
+
+  .members .side-list {
+    font-size: 0.875rem;
+  }
+
+  .members .side-list li {
+    padding: 0.125rem 0;
+  }
+
+  /* chat */
+  .chat {
+    grid-area: chat;
+    padding: 1.25rem 1.5rem 1.5rem;
+  }
+
+  .chat-list {
+    gap: 0.875rem;
+  }
+
+  .avatar {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .bubble {
+    max-width: min(72%, 40rem);
+  }
+
+  .bubble-wide {
+    max-width: min(calc(100% - 2.75rem), 44rem);
+  }
+
+  .system {
+    max-width: 44rem;
+    margin-left: 2.75rem;
+  }
+
+  .pr:hover {
+    border-color: #c9cdd5;
+    background: #f1f3f7;
+  }
+
+  /* reply buttons: two per row */
+  .replies-slot {
+    grid-area: replies;
+  }
+
+  .replies {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    padding: 0.75rem 1.5rem 1rem;
+  }
+
+  .replies > :only-child,
+  .replies-label,
+  .replies .btn:last-child:nth-child(even) {
+    grid-column: 1 / -1;
+  }
+
+  /* review diff: a centred modal instead of a bottom sheet */
+  .sheet {
+    max-width: 52rem;
+    height: min(85dvh, 52rem);
+    margin: auto;
+    border-radius: 14px;
+    box-shadow: 0 20px 60px rgb(15 23 42 / 0.35);
+  }
+
+  .sheet[open] {
+    animation: modal-in 0.2s ease-out;
+  }
+
+  .sheet-header {
+    padding: 0.875rem 1.25rem;
+  }
+
+  .sheet-header h2 {
+    font-size: 1.0625rem;
+  }
+
+  .sheet-body {
+    padding: 1rem 1.25rem;
+  }
+
+  .sheet-footer {
+    padding: 0.75rem 1.25rem;
+  }
+
+  .diff {
+    font-size: 0.875rem;
+  }
+
+  .ln {
+    min-height: 2rem;
+  }
+
+  .sheet-footer .two-buttons {
+    grid-template-columns: auto auto;
+    justify-content: end;
+  }
+
+  .sheet-footer .two-buttons .btn {
+    min-width: 11rem;
+  }
+
+  /* end screen: fills the space beside the channel list */
+  .end {
+    grid-area: end;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 1rem;
+    padding: 1.5rem max(1.5rem, calc((100% - 60rem) / 2)) 2rem;
+  }
+
+  .end > * {
+    grid-column: 1 / -1;
+  }
+
+  /* stats beside the decision recap, when there is one */
+  .end > .end-stats-card:has(+ .end-recap-card),
+  .end > .end-recap-card {
+    grid-column: auto;
+  }
+
+  .end > .btn-primary {
+    justify-self: center;
+    min-width: 16rem;
+  }
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
