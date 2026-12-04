@@ -1,6 +1,6 @@
 import { applyDelta, START_STATS } from '../engine/reducer'
 import { STATS } from '../engine/types'
-import type { Delta, GameState, HistoryEntry, Stats } from '../engine/types'
+import type { Delta, RunState, HistoryEntry, Stats } from '../engine/types'
 
 export interface VisibleStats {
   /** Stats as the stats bar shows them. */
@@ -18,7 +18,7 @@ const isFind = (h: HistoryEntry) => h.marked !== undefined
  * the end of the scene. So a Find entry of the unfinished current scene is held back, and it
  * flashes together with the decision that finishes the scene.
  */
-export function visibleStats(state: GameState): VisibleStats {
+export function visibleStats(state: RunState): VisibleStats {
   const scene = state.workday[state.sceneIndex]
   const sceneUnfinished = scene !== undefined && state.decisionIndex > 0
   const hidden = (h: HistoryEntry) => sceneUnfinished && h.sceneId === scene.id && isFind(h)

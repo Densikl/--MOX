@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { gameReducer, initialState } from '../engine/reducer'
-import type { GameAction, GameState, Scene } from '../engine/types'
+import { runReducer, initialState } from '../engine/reducer'
+import type { RunAction, RunState, Scene } from '../engine/types'
 import { buildChat } from './chatLog'
 
 const card = { title: 'Real incident', url: 'https://example.com/postmortem' }
@@ -30,10 +30,10 @@ const estimate: Scene = {
   trueStory: card,
 }
 
-const play = (state: GameState, ...actions: GameAction[]) => actions.reduce(gameReducer, state)
+const play = (state: RunState, ...actions: RunAction[]) => actions.reduce(runReducer, state)
 
 /** Compact view of the chat: one string per item. */
-const summary = (state: GameState) =>
+const summary = (state: RunState) =>
   buildChat(state).map((item) => {
     switch (item.kind) {
       case 'message':

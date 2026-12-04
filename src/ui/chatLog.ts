@@ -1,4 +1,4 @@
-import type { GameState, Sender, SpotTheBugDecision, TrueStoryCard } from '../engine/types'
+import type { RunState, Sender, SpotTheBugDecision, TrueStoryCard } from '../engine/types'
 
 /** One item in the messenger chat, derived from the game state. */
 export type ChatItem =
@@ -27,7 +27,7 @@ function findReply(decision: SpotTheBugDecision, marked: number[]): string {
 }
 
 /** The whole chat so far: every visited scene's messages, the player's replies and the end-of-scene cards. */
-export function buildChat(state: GameState): ChatItem[] {
+export function buildChat(state: RunState): ChatItem[] {
   const items: ChatItem[] = []
   const lastScene = Math.min(state.sceneIndex, state.workday.length - 1)
 

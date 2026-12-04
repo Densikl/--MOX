@@ -2,7 +2,7 @@ import { useEffect, useReducer, useRef, useState } from 'react'
 import type { AnimationEvent } from 'react'
 import { demoWorkday } from './content/demoWorkday'
 import { gradeRun } from './engine/grade'
-import { currentDecision, currentScene, gameReducer, initialState } from './engine/reducer'
+import { currentDecision, currentScene, runReducer, initialState } from './engine/reducer'
 import type { SpotTheBugDecision } from './engine/types'
 import { Chat } from './ui/Chat'
 import { buildChat } from './ui/chatLog'
@@ -18,7 +18,7 @@ const STAGGER_MS = 450
 const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export default function App() {
-  const [game, dispatch] = useReducer(gameReducer, demoWorkday, initialState)
+  const [run, dispatch] = useReducer(runReducer, demoWorkday, initialState)
   /** Bumped on restart, so the reply panel remounts and animates even when the history length repeats. */
   const [restartCount, setRestartCount] = useState(0)
   /** The PR open in the review sheet. */
@@ -28,11 +28,11 @@ export default function App() {
   /** The coach mark shows until the player first taps a line or submits a Find step; it stays off after a restart. */
   const [coachSeen, setCoachSeen] = useState(false)
 
-  const items = buildChat(game)
-  const scene = currentScene(game)
-  const decision = currentDecision(game)
+  const items = buildChat(run)
+  const scene = currentScene(run)
+  const decision = currentDecision(run)
   const findId = decision?.kind === 'spot-the-bug' ? decision.id : null
-  const { stats, flash } = visibleStats(game)
+  const { stats, flash } = visibleStats(run)
 
   // Items added since the last render fade in one after another; a restart shows everything anew.
   const [seen, setSeen] = useState({ count: 0, firstNew: 0 })
@@ -54,7 +54,7 @@ export default function App() {
     if (!prefersReducedMotion()) return
     focusRepliesIfLost()
     chatRef.current?.scrollTo({ top: chatRef.current.scrollHeight })
-  }, [game.history.length, restartCount])
+  }, [run.history.length, restartCount])
 
   const onItemAppears = (e: AnimationEvent) => {
     if ((e.target as Element).classList.contains('enter')) {
@@ -85,7 +85,7 @@ export default function App() {
       ? []
       : sheet.id === findId
         ? pendingMarks
-        : (game.history.find((h) => h.decisionId === sheet.id)?.marked ?? [])
+        : (run.history.find((h) => h.decisionId === sheet.id)?.marked ?? [])
 
   const repliesProps = { className: 'enter', style: { animationDelay: `${repliesDelay}ms` } }
 
@@ -96,7 +96,7 @@ export default function App() {
           <h1>{CHANNEL_NAME}</h1>
           <span className="messenger">{MESSENGER_NAME}</span>
         </div>
-        <StatsBar stats={stats} flash={flash} flashKey={game.history.length} />
+        <StatsBar stats={stats} flash={flash} flashKey={run.history.length} />
       </header>
 
       <main className="chat" ref={chatRef} onAnimationStart={onItemAppears} aria-live="polite" aria-relevant="additions">
@@ -110,7 +110,7 @@ export default function App() {
         />
       </main>
 
-      <div ref={repliesRef} key={`${restartCount}-${game.history.length}`} onAnimationEnd={focusRepliesIfLost}>
+      <div ref={repliesRef} key={`${restartCount}-${run.history.length}`} onAnimationEnd={focusRepliesIfLost}>
         {scene && decision ? (
           <ReplyPanel
             scene={scene}
@@ -122,7 +122,7 @@ export default function App() {
         ) : (
           // Placeholder until the end screen (DEN-11).
           <div className="replies enter" style={repliesProps.style}>
-            <p className="replies-label">Рабочий день окончен. Грейд: {gradeRun(game.stats, game.flags).grade}</p>
+            <p className="replies-label">Рабочий день окончен. Грейд: {gradeRun(run.stats, run.flags).grade}</p>
             <button type="button" className="btn btn-primary" onClick={restart}>
               Сыграть заново
             </button>

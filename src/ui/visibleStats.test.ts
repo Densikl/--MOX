@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { gameReducer, initialState, START_STATS } from '../engine/reducer'
-import type { GameAction, GameState, Scene } from '../engine/types'
+import { runReducer, initialState, START_STATS } from '../engine/reducer'
+import type { RunAction, RunState, Scene } from '../engine/types'
 import { visibleStats } from './visibleStats'
 
 const card = { title: 'Real incident', url: 'https://example.com/postmortem' }
-const play = (state: GameState, ...actions: GameAction[]) => actions.reduce(gameReducer, state)
+const play = (state: RunState, ...actions: RunAction[]) => actions.reduce(runReducer, state)
 
 const estimate: Scene = {
   id: 'estimate',
