@@ -81,7 +81,7 @@ export interface Scene {
   id: string
   slot: SlotType
   /** Consequence scene: shown only when this flag is set. */
-  when?: Flag
+  onlyIf?: Flag
   messages: Message[]
   decisions: Decision[]
   trueStory: TrueStoryCard

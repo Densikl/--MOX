@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { currentScene, gameReducer, initialState } from './reducer'
+import { currentDecision, currentScene, gameReducer, initialState } from './reducer'
 import type { Choice, GameAction, GameState, Scene } from './types'
 
 const card = { title: 'Real incident', url: 'https://example.com/postmortem' }
@@ -69,6 +69,20 @@ describe('gameReducer: choose', () => {
     expect(state.flags.burnedOut).toBe(true)
   })
 
+  it('burnedOut stays set even if Energy recovers', () => {
+    const workday = [
+      plainScene('grind', [{ id: 'grind', label: 'grind', delta: { energy: -69 } }]),
+      plainScene('rest', [{ id: 'rest', label: 'rest', delta: { energy: 30 } }]),
+    ]
+    const state = play(
+      initialState(workday),
+      { type: 'choose', choiceId: 'grind' },
+      { type: 'choose', choiceId: 'rest' },
+    )
+    expect(state.stats.energy).toBe(29)
+    expect(state.flags.burnedOut).toBe(true)
+  })
+
   it('restart returns to the start of the same workday', () => {
     const workday = [plainScene('a', [{ id: 'x', label: 'x', delta: { quality: 5 }, flags: ['mergedBadPR'] }])]
     const start = initialState(workday)
@@ -115,8 +129,7 @@ describe('gameReducer: mark (spot-the-bug Find step)', () => {
     const state = find([4])
     expect(state.stats).toEqual({ quality: 58, velocity: 50, trust: 50, energy: 70 })
     expect(state.history[0]).toMatchObject({ decisionId: 'review.find', marked: [4], found: true })
-    expect(state.sceneIndex).toBe(0)
-    expect(state.decisionIndex).toBe(1)
+    expect(currentDecision(state)?.id).toBe('review.decide')
   })
 
   it('drains Energy once for the whole review scene', () => {
@@ -139,7 +152,7 @@ describe('currentScene: consequence scenes', () => {
     ]),
     plainScene('prodBroke', [{ id: 'own', label: 'Own it', delta: {} }], {
       slot: 'consequence',
-      when: 'mergedBadPR',
+      onlyIf: 'mergedBadPR',
     }),
     plainScene('postmortem', [{ id: 'blameless', label: 'Blameless', delta: {} }]),
   ]

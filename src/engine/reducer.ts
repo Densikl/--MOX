@@ -16,23 +16,23 @@ export const START_STATS: Stats = { quality: 50, velocity: 50, trust: 50, energy
 /** Energy lost once per finished scene (a two-step agent review drains once). */
 export const ENERGY_DRAIN_PER_SCENE = 1
 
-/** Spot-the-bug Find step scoring (ADR 0005). Quality only. */
-export const FIND_SCORING = { found: 8, perExtraLine: 2, missed: -6 }
+/** Spot-the-bug Find step Quality deltas (ADR 0005). Quality only. */
+export const FIND_QUALITY_DELTA = { found: 8, perExtraLine: 2, missed: -6 }
 
 /** Quality delta for marking `lines` in a diff whose planted bug spans `plantedBugLines`. */
 function findQuality(lines: number[], plantedBugLines: number[]): { found: boolean; quality: number } {
   const marked = new Set(lines)
   const found = plantedBugLines.some((l) => marked.has(l))
-  if (!found) return { found, quality: FIND_SCORING.missed }
+  if (!found) return { found, quality: FIND_QUALITY_DELTA.missed }
   const extra = [...marked].filter((l) => !plantedBugLines.includes(l)).length
-  const quality = Math.max(FIND_SCORING.found - FIND_SCORING.perExtraLine * extra, FIND_SCORING.missed)
+  const quality = Math.max(FIND_QUALITY_DELTA.found - FIND_QUALITY_DELTA.perExtraLine * extra, FIND_QUALITY_DELTA.missed)
   return { found, quality }
 }
 
 /** First scene at or after `from` whose condition is met; workday.length if none. */
 function nextSceneIndex(workday: Workday, from: number, flags: Flags): number {
   let i = from
-  while (i < workday.length && workday[i].when && !flags[workday[i].when!]) i++
+  while (i < workday.length && workday[i].onlyIf && !flags[workday[i].onlyIf!]) i++
   return i
 }
 

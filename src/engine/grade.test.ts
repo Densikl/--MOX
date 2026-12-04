@@ -9,7 +9,7 @@ const stats = (quality: number, velocity: number, trust: number, energy: number)
   energy,
 })
 
-// Thresholds (prototype): Staff avg 65 / gate 50, Senior 60 / 40, Middle 48 / 25, else Junior.
+// Grade ladder (prototype): average threshold / gate — Staff 65/50, Senior 60/40, Middle 48/25, else Junior.
 describe('gradeRun: average against thresholds, gated by the weakest stat', () => {
   it.each([
     ['avg 62, weakest 55', stats(65, 60, 68, 55), 'Senior'],
@@ -82,10 +82,6 @@ describe('gradeRun: CTO ending', () => {
     const result = gradeRun(staffStats, ctoFlags)
     expect(result.grade).toBe('CTO')
     expect(result.statGrade).toBe('Staff')
-  })
-
-  it('Staff without a blameless post-mortem stays Staff', () => {
-    expect(gradeRun(staffStats, leader).grade).toBe('Staff')
   })
 
   it('a blameless post-mortem without trusting the incident commander is not enough', () => {

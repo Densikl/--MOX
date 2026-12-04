@@ -1,7 +1,7 @@
 import { GRADES, STATS } from './types'
 import type { Flag, Flags, Grade, Stat, Stats } from './types'
 
-export interface GradeThreshold {
+export interface GradeRung {
   grade: Grade
   /** Minimum average of all stats. */
   minAverage: number
@@ -10,7 +10,7 @@ export interface GradeThreshold {
 }
 
 /** Checked top-down; the first grade whose average and gate both pass wins. Below all: Junior. */
-export const GRADE_THRESHOLDS: GradeThreshold[] = [
+export const GRADE_LADDER: GradeRung[] = [
   { grade: 'Staff', minAverage: 65, gate: 50 },
   { grade: 'Senior', minAverage: 60, gate: 40 },
   { grade: 'Middle', minAverage: 48, gate: 25 },
@@ -29,7 +29,7 @@ export const STAFF_REQUIRES: Flag[] = ['trustedIncidentCommander']
 /** Secret CTO ending: an uncapped Staff grade plus these leadership flags. */
 export const CTO_REQUIRES: Flag[] = ['blamelessPostmortem']
 
-const rank = (g: Grade) => GRADES.indexOf(g)
+const gradeIndex = (g: Grade) => GRADES.indexOf(g)
 
 export interface GradeResult {
   grade: Grade
@@ -52,12 +52,12 @@ export function gradeRun(stats: Stats, flags: Flags): GradeResult {
 
   let statGrade: Grade = 'Junior'
   let shortOf: GradeResult['shortOf'] = null
-  for (const t of GRADE_THRESHOLDS) {
-    if (average >= t.minAverage && stats[weakest] >= t.gate) {
-      statGrade = t.grade
+  for (const rung of GRADE_LADDER) {
+    if (average >= rung.minAverage && stats[weakest] >= rung.gate) {
+      statGrade = rung.grade
       break
     }
-    shortOf = { grade: t.grade, because: average < t.minAverage ? 'average' : 'gate' }
+    shortOf = { grade: rung.grade, because: average < rung.minAverage ? 'average' : 'gate' }
   }
 
   let grade = statGrade
@@ -69,7 +69,7 @@ export function gradeRun(stats: Stats, flags: Flags): GradeResult {
 
   let cappedBy: Flag | null = null
   for (const [flag, maxGrade] of Object.entries(CAPS) as [Flag, Grade][]) {
-    if (flags[flag] && rank(maxGrade) < rank(grade)) {
+    if (flags[flag] && gradeIndex(maxGrade) < gradeIndex(grade)) {
       grade = maxGrade
       cappedBy = flag
     }
