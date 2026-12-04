@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import type { AnimationEvent } from 'react'
-import { demoWorkday } from './content/demoWorkday'
+import { workday } from './content/workday'
 import { currentDecision, currentScene, runReducer, initialState } from './engine/reducer'
 import type { SpotTheBugDecision } from './engine/types'
 import { Chat } from './ui/Chat'
@@ -19,7 +19,7 @@ const STAGGER_MS = 450
 const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export default function App() {
-  const [run, dispatch] = useReducer(runReducer, demoWorkday, initialState)
+  const [run, dispatch] = useReducer(runReducer, workday, initialState)
   /** Bumped on restart, so the reply panel remounts and animates even when the history length repeats. */
   const [restartCount, setRestartCount] = useState(0)
   /** The PR open in the review sheet. */

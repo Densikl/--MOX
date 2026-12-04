@@ -1,0 +1,189 @@
+import { describe, expect, it } from 'vitest'
+import type { Choice, Scene, SpotTheBugDecision } from '../engine/types'
+import { validateWorkday } from './validateWorkday'
+
+const card = { title: 'Real incident', url: 'https://example.com/postmortem', text: 'What happened.' }
+
+const choices = (): Choice[] => [
+  { id: 'a', label: 'Option A', delta: { quality: 5 } },
+  { id: 'b', label: 'Option B', delta: { velocity: 5 } },
+]
+
+function plainScene(id: string, extra: Partial<Scene> = {}): Scene {
+  return {
+    id,
+    slot: 'estimate',
+    messages: [{ from: 'manager', text: 'Hello' }],
+    decisions: [{ kind: 'choice', id: `${id}.decide`, choices: choices() }],
+    trueStory: card,
+    ...extra,
+  }
+}
+
+const find = (extra: Partial<SpotTheBugDecision> = {}): SpotTheBugDecision => ({
+  kind: 'spot-the-bug',
+  id: 'review.find',
+  title: 'PR #1',
+  diff: [
+    { change: 'context', text: 'function f() {', file: 'src/f.ts' },
+    { change: 'remove', text: '  return 1' },
+    { change: 'add', text: '  return 2' },
+    { change: 'context', text: '}' },
+    { change: 'context', text: 'it("f", () => {', file: 'src/f.test.ts' },
+    { change: 'remove', text: '  expect(f()).toBe(2)' },
+    { change: 'add', text: '  expect(f()).toBeTruthy()' },
+    { change: 'context', text: '})' },
+  ],
+  plantedBugLines: [6],
+  explanation: 'The test no longer checks the value.',
+  ...extra,
+})
+
+function reviewScene(extra: Partial<SpotTheBugDecision> = {}): Scene {
+  return plainScene('review', {
+    slot: 'agent-review',
+    decisions: [find(extra), { kind: 'choice', id: 'review.decide', choices: choices() }],
+  })
+}
+
+describe('validateWorkday', () => {
+  it('finds no problems in a well-formed workday', () => {
+    expect(validateWorkday([plainScene('estimate'), reviewScene()])).toEqual([])
+  })
+
+  it('reports duplicate scene and decision ids', () => {
+    const problems = validateWorkday([plainScene('estimate'), plainScene('estimate')])
+    expect(problems).toContain('scene estimate: duplicate scene id')
+    expect(problems).toContain('scene estimate: duplicate decision id estimate.decide')
+  })
+
+  describe('choices', () => {
+    const withChoices = (cs: Choice[]) =>
+      validateWorkday([plainScene('s', { decisions: [{ kind: 'choice', id: 's.decide', choices: cs }] })])
+
+    it('needs at least two choices per decision', () => {
+      expect(withChoices([choices()[0]])).toEqual(['scene s: decision s.decide has fewer than 2 choices'])
+    })
+
+    it('needs unique choice ids and non-empty labels', () => {
+      expect(withChoices([...choices(), { id: 'a', label: ' ', delta: { trust: 1 } }])).toEqual([
+        'scene s: decision s.decide has duplicate choice id a',
+        'scene s: choice a has an empty label',
+      ])
+    })
+
+    it('needs every choice to change at least one stat', () => {
+      expect(withChoices([...choices(), { id: 'c', label: 'C', delta: {} }])).toEqual([
+        'scene s: choice c changes no stat',
+      ])
+    })
+
+    it('keeps deltas whole numbers within ±25 on known stats', () => {
+      expect(
+        withChoices([
+          ...choices(),
+          { id: 'big', label: 'Big', delta: { quality: 26, trust: -25 } },
+          { id: 'frac', label: 'Frac', delta: { energy: 2.5 } },
+          { id: 'odd', label: 'Odd', delta: { morale: 5 } as never },
+        ]),
+      ).toEqual([
+        'scene s: choice big has quality delta 26 outside ±25',
+        'scene s: choice frac has energy delta 2.5 that is not a whole number',
+        'scene s: choice odd changes unknown stat morale',
+      ])
+    })
+
+    it('only sets known flags', () => {
+      expect(withChoices([...choices(), { id: 'f', label: 'F', delta: { trust: 1 }, flags: ['ranFast' as never] }])).toEqual([
+        'scene s: choice f sets unknown flag ranFast',
+      ])
+    })
+  })
+
+  describe('true-story card and messages', () => {
+    it('needs a title, text and an https source link', () => {
+      const scene = plainScene('s', { trueStory: { title: '', url: 'http://example.com' } })
+      expect(validateWorkday([scene])).toEqual([
+        'scene s: true-story card has no title',
+        'scene s: true-story card has no text',
+        'scene s: true-story card link http://example.com is not an https URL',
+      ])
+    })
+
+    it('needs at least one message, none of them empty', () => {
+      expect(validateWorkday([plainScene('s', { messages: [] })])).toEqual(['scene s: has no messages'])
+      expect(validateWorkday([plainScene('s', { messages: [{ from: 'agent', text: '' }] })])).toEqual([
+        'scene s: message 0 is empty',
+      ])
+    })
+
+    it('needs at least one decision', () => {
+      expect(validateWorkday([plainScene('s', { decisions: [] })])).toEqual(['scene s: has no decisions'])
+    })
+  })
+
+  describe('agent review (spot-the-bug)', () => {
+    it('needs planted bug lines that exist and are changed lines', () => {
+      expect(validateWorkday([reviewScene({ plantedBugLines: [] })])).toEqual([
+        'scene review: review.find has no planted bug lines',
+      ])
+      expect(validateWorkday([reviewScene({ plantedBugLines: [6, 8, 0] })])).toEqual([
+        'scene review: review.find planted bug line 8 is outside the diff',
+        'scene review: review.find planted bug line 0 is a context line, not a change',
+      ])
+    })
+
+    it('needs a diff of 8–15 lines starting with a file header, and an explanation', () => {
+      const short = find().diff.slice(0, 4)
+      expect(validateWorkday([reviewScene({ diff: short, plantedBugLines: [1] })])).toEqual([
+        'scene review: review.find diff has 4 lines, expected 8–15',
+      ])
+      const headless = find().diff.map(({ file: _file, ...line }) => line)
+      expect(validateWorkday([reviewScene({ diff: headless, explanation: '' })])).toEqual([
+        'scene review: review.find diff does not start with a file header',
+        'scene review: review.find has no explanation',
+      ])
+    })
+
+    it('is exactly a Find step followed by a Decide choice, only in agent-review slots', () => {
+      const findOnly = plainScene('review', { slot: 'agent-review', decisions: [find()] })
+      expect(validateWorkday([findOnly])).toEqual([
+        'scene review: an agent review needs a spot-the-bug decision followed by a choice decision',
+      ])
+      const misplaced = plainScene('review', { decisions: reviewScene().decisions })
+      expect(validateWorkday([misplaced])).toEqual(['scene review: spot-the-bug outside an agent-review slot'])
+    })
+  })
+
+  describe('consequence scenes', () => {
+    const setsFlag = plainScene('merge', {
+      decisions: [
+        {
+          kind: 'choice',
+          id: 'merge.decide',
+          choices: [...choices(), { id: 'merge', label: 'Merge', delta: { velocity: 5 }, flags: ['mergedBadPR'] }],
+        },
+      ],
+    })
+    const consequence = plainScene('fallout', { slot: 'consequence', onlyIf: 'mergedBadPR' })
+
+    it('accepts a consequence whose flag an earlier choice sets', () => {
+      expect(validateWorkday([setsFlag, consequence])).toEqual([])
+    })
+
+    it('reports a consequence whose flag no earlier choice sets', () => {
+      expect(validateWorkday([consequence, setsFlag])).toEqual([
+        'scene fallout: shown only if mergedBadPR, but no earlier choice sets it',
+      ])
+    })
+
+    it('keeps onlyIf and the consequence slot together', () => {
+      expect(validateWorkday([plainScene('fallout', { slot: 'consequence' })])).toEqual([
+        'scene fallout: a consequence scene needs onlyIf',
+      ])
+      expect(validateWorkday([setsFlag, plainScene('x', { onlyIf: 'mergedBadPR' })])).toEqual([
+        'scene x: onlyIf outside a consequence slot',
+      ])
+    })
+  })
+})

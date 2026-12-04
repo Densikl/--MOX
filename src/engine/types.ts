@@ -27,7 +27,7 @@ export type SlotType =
   | 'estimate'
   | 'agent-review'
   | 'scope'
-  | 'evening'
+  | 'quick-fix'
   | 'incident'
   | 'consequence'
   | 'postmortem'
