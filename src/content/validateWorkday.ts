@@ -11,9 +11,14 @@ const isOneOf = (list: readonly string[], value: string) => list.includes(value)
 
 type Report = (problem: string) => void
 
+/** Titles, prompts and labels render as plain text: unlike messages, backticks would show literally. */
+function checkPlainText(text: string | undefined, what: string, report: Report) {
+  if (text?.includes('`')) report(`${what} has backticks; it is shown as plain text`)
+}
+
 function validateChoice(choice: Choice, report: Report) {
   if (!choice.label.trim()) report(`choice ${choice.id} has an empty label`)
-  if (choice.label.includes('`')) report(`choice ${choice.id} label has backticks; buttons do not render inline code`)
+  checkPlainText(choice.label, `choice ${choice.id} label`, report)
 
   const entries = Object.entries(choice.delta)
   if (!entries.some(([, value]) => value)) report(`choice ${choice.id} changes no stat`)
@@ -30,11 +35,21 @@ function validateChoice(choice: Choice, report: Report) {
 
 function validateChoiceDecision(decision: ChoiceDecision, report: Report) {
   if (decision.choices.length < 2) report(`decision ${decision.id} has fewer than 2 choices`)
+  checkPlainText(decision.prompt, `decision ${decision.id} prompt`, report)
   const choiceIds = new Set<string>()
   for (const choice of decision.choices) {
     if (choiceIds.has(choice.id)) report(`decision ${decision.id} has duplicate choice id ${choice.id}`)
     choiceIds.add(choice.id)
     validateChoice(choice, report)
+  }
+
+  // Key decisions feed the end-screen recap: `better` is the stronger move it shows (DEN-11).
+  if (decision.recapTitle === undefined) {
+    for (const choice of decision.choices.filter((c) => c.better !== undefined)) {
+      report(`choice ${choice.id} has better, but ${decision.id} is not a key decision, so the recap never shows it`)
+    }
+  } else if (decision.choices.every((c) => c.better !== undefined)) {
+    report(`key decision ${decision.id} has no strong choice (one without better)`)
   }
 }
 
@@ -44,6 +59,7 @@ function validateSpotTheBug(decision: SpotTheBugDecision, report: Report) {
     report(`${id} diff has ${diff.length} lines, expected ${DIFF_LINES.min}–${DIFF_LINES.max}`)
   }
   if (diff.length > 0 && !diff[0].file) report(`${id} diff does not start with a file header`)
+  checkPlainText(decision.title, `decision ${id} PR title`, report)
   if (plantedBugLines.length === 0) report(`${id} has no planted bug lines`)
   for (const line of plantedBugLines) {
     if (!diff[line]) report(`${id} planted bug line ${line} is outside the diff`)
@@ -54,6 +70,7 @@ function validateSpotTheBug(decision: SpotTheBugDecision, report: Report) {
 
 function validateTrueStory(card: TrueStoryCard, report: Report) {
   if (!card.title.trim()) report('true-story card has no title')
+  checkPlainText(card.title, 'true-story card title', report)
   if (!card.text?.trim()) report('true-story card has no text')
   if (!isHttpsUrl(card.url)) report(`true-story card link ${card.url} is not an https URL`)
 }
@@ -90,6 +107,8 @@ export function validateWorkday(workday: Workday): string[] {
     for (const decision of scene.decisions) {
       if (decisionIds.has(decision.id)) report(`duplicate decision id ${decision.id}`)
       decisionIds.add(decision.id)
+      if (decision.recapTitle !== undefined && !decision.recapTitle.trim()) report(`decision ${decision.id} has a blank recap title`)
+      checkPlainText(decision.recapTitle, `decision ${decision.id} recap title`, report)
       if (decision.kind === 'choice') validateChoiceDecision(decision, report)
       else validateSpotTheBug(decision, report)
     }

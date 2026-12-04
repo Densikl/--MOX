@@ -54,6 +54,14 @@ describe('the real workday', () => {
     for (const flag of [...Object.keys(CAPS), ...CTO_REQUIRES]) expect(settable, flag).toContain(flag)
   })
 
+  it('gives every path 3–4 key decisions for the end-screen recap', () => {
+    const keyDecisions = (scenes: typeof workday) => scenes.flatMap((s) => s.decisions).filter((d) => d.recapTitle).length
+    const always = workday.filter((s) => !s.onlyIf)
+    // A path visits every unconditional scene, plus at most all the consequence scenes.
+    expect(keyDecisions(always)).toBeGreaterThanOrEqual(3)
+    expect(keyDecisions(workday)).toBeLessThanOrEqual(4)
+  })
+
   /** Careful reviews, honest planning, following the incident commander, a blameless post-mortem. */
   const carefulRun = (rmRfFindAndDecide: Step[] = [bugIn(2), 'sandbox']) => [
     'split',

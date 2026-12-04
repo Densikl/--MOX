@@ -72,9 +72,22 @@ describe('validateWorkday', () => {
       ])
     })
 
-    it('keeps labels free of inline-code backticks, which reply buttons show literally', () => {
+    it('keeps choice labels free of backticks, which reply buttons show literally', () => {
       expect(withChoices([...choices(), { id: 'c', label: 'Migrate `orders.id`', delta: { trust: 1 } }])).toEqual([
-        'scene s: choice c label has backticks; buttons do not render inline code',
+        'scene s: choice c label has backticks; it is shown as plain text',
+      ])
+    })
+
+    it('keeps the other plain-text fields free of backticks: prompt, recap title, PR title, card title', () => {
+      const scene = reviewScene({ title: 'PR #1 · fix `f`', recapTitle: 'Review `f`' })
+      scene.trueStory = { ...card, title: 'Story of `f`' }
+      const decide = scene.decisions[1]
+      if (decide.kind === 'choice') decide.prompt = 'Merge `f`?'
+      expect(validateWorkday([scene])).toEqual([
+        'scene review: true-story card title has backticks; it is shown as plain text',
+        'scene review: decision review.find recap title has backticks; it is shown as plain text',
+        'scene review: decision review.find PR title has backticks; it is shown as plain text',
+        'scene review: decision review.decide prompt has backticks; it is shown as plain text',
       ])
     })
 
@@ -102,6 +115,31 @@ describe('validateWorkday', () => {
     it('only sets known flags', () => {
       expect(withChoices([...choices(), { id: 'f', label: 'F', delta: { trust: 1 }, flags: ['ranFast' as never] }])).toEqual([
         'scene s: choice f sets unknown flag ranFast',
+      ])
+    })
+  })
+
+  describe('key decisions (end-screen recap)', () => {
+    const keyDecision = (cs: Choice[], recapTitle = 'Estimate') =>
+      validateWorkday([plainScene('s', { decisions: [{ kind: 'choice', id: 's.decide', recapTitle, choices: cs }] })])
+    const weak = (id: string): Choice => ({ id, label: id, delta: { velocity: 5 }, better: 'Do it properly.' })
+
+    it('accepts a key decision with a stronger move for the weaker choices', () => {
+      expect(keyDecision([...choices(), weak('c')])).toEqual([])
+    })
+
+    it('needs at least one strong choice, so the recap can point at it', () => {
+      expect(keyDecision([weak('a'), weak('b')])).toEqual(['scene s: key decision s.decide has no strong choice (one without better)'])
+    })
+
+    it('needs a non-blank recap title', () => {
+      expect(keyDecision(choices(), ' ')).toEqual(['scene s: decision s.decide has a blank recap title'])
+    })
+
+    it('reports better on a choice the recap never shows', () => {
+      const notKey = plainScene('s', { decisions: [{ kind: 'choice', id: 's.decide', choices: [...choices(), weak('c')] }] })
+      expect(validateWorkday([notKey])).toEqual([
+        'scene s: choice c has better, but s.decide is not a key decision, so the recap never shows it',
       ])
     })
   })

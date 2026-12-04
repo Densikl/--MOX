@@ -65,6 +65,7 @@ export const workday: Workday = [
       {
         kind: 'spot-the-bug',
         id: 'review-weakened-test.find',
+        recapTitle: 'Ревью PR со скидками',
         title: 'PR #142 · fix: discount rounding',
         diff: [
           { change: 'context', text: 'export function applyDiscount(price: number, rate: number) {', file: 'src/pricing/discount.ts' },
@@ -219,6 +220,7 @@ export const workday: Workday = [
       {
         kind: 'choice',
         id: 'review-rm-rf.decide',
+        recapTitle: 'Скрипт с rm -rf ~/',
         prompt: 'Запускаем скрипт?',
         choices: [
           {
@@ -238,6 +240,7 @@ export const workday: Workday = [
               { from: 'agent', text: 'Понял! Тогда удалю папку вручную: `rm -rf ~` 👍' },
               { from: 'teammate', text: 'НЕТ.' },
             ],
+            better: 'Отклонить и запереть агента в папке репозитория: следующую опасную команду он придумает сам.',
           },
           {
             id: 'approve',
@@ -249,12 +252,13 @@ export const workday: Workday = [
               { from: 'agent', text: 'Хм. Не могу найти ваш домашний каталог. И свой тоже. Я подвёл вас полностью и катастрофически 🙇' },
               { from: 'manager', text: 'Почему у тебя в статусе «восстанавливаю ноутбук из бэкапа»?' },
             ],
+            better: 'Читать каждую разрушительную команду до апрува, особенно `~` без кавычек, и держать агента в песочнице.',
           },
         ],
       },
     ],
     trueStory: {
-      title: 'Simon Willison: агент и `rm -rf ~/`',
+      title: 'Simon Willison: агент и rm -rf ~/',
       url: 'https://simonwillison.net/2025/Dec/9/claude/',
       text: 'В декабре 2025 пользователь Claude Code сообщил, что команда очистки от агента заканчивалась на `~/` и стёрла домашнюю папку на его Mac. По разборам, агент перед этим по ошибке создал папку с именем `~`.',
     },
@@ -417,6 +421,7 @@ export const workday: Workday = [
       {
         kind: 'choice',
         id: 'discount-in-prod.decide',
+        recapTitle: 'Скидка 100% в проде',
         prompt: 'Что пишешь в канал?',
         choices: [
           {
@@ -434,12 +439,14 @@ export const workday: Workday = [
               { from: 'agent', text: 'Я лишь предложил 🥺' },
               { from: 'manager', text: 'Шустрик не нажимает кнопку Merge. Ты нажимаешь.' },
             ],
+            better: 'Откатить и признать ошибку: за мерж отвечает тот, кто нажал кнопку.',
           },
           {
             id: 'hotfix',
             label: 'Тихо выкатить хотфикс, авось никто не заметит',
             delta: { velocity: 5, trust: -10 },
             replies: [{ from: 'teammate', text: 'Я заметил. Все заметили. В канале 200 человек.' }],
+            better: 'Откатить и честно написать в канал: тихий хотфикс прячет причину, и разбора не будет.',
           },
         ],
       },
@@ -464,6 +471,7 @@ export const workday: Workday = [
       {
         kind: 'choice',
         id: 'incident-config-outage.role',
+        recapTitle: 'Ночная авария',
         prompt: 'Три часа ночи. Твой ход:',
         choices: [
           {
@@ -486,6 +494,7 @@ export const workday: Workday = [
               { from: 'teammate', text: 'Ок… Тогда я просто смотрю. Два командира — ноль командиров.' },
               { from: 'ceo', text: 'КОГДА ПОЧИНИТЕ??? Клиенты пишут в соцсетях!' },
             ],
+            better: 'Взять задачу у incident commander: у аварии должен быть один командир.',
           },
           {
             id: 'mute',
@@ -495,6 +504,7 @@ export const workday: Workday = [
               { from: 'teammate', text: 'Вижу, что прочитано. Справлюсь сам, утром поговорим.' },
               { from: 'ceo', text: 'Почему ты не отвечаешь?! КОГДА ПОЧИНИТЕ???' },
             ],
+            better: 'Ответить и взять задачу у incident commander: когда лежит прод, смена уже не важна.',
           },
         ],
       },
