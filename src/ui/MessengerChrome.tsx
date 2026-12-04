@@ -2,8 +2,10 @@ import type { Sender } from '../engine/types'
 import { CHANNEL_NAME, MESSENGER_NAME, SENDERS } from './labels'
 
 /** The game's channel among made-up neighbours, so the frame reads as a work messenger. */
-const CHANNELS = ['# general', '# incidents', '# random', CHANNEL_NAME]
+const CHANNELS = ['# incidents', '# offtop', '# releases', CHANNEL_NAME]
 const DIRECT: Sender[] = ['manager', 'teammate', 'agent']
+/** The CEO only drops in during the outage, so isn't listed. */
+const MEMBERS: Sender[] = ['manager', 'teammate', 'agent', 'alerts', 'you']
 
 /**
  * Messenger chrome for the desktop layout: a channel list around the chat (DEN-19).
@@ -27,7 +29,7 @@ export function Sidebar() {
       <ul className="side-list">
         {DIRECT.map((s) => (
           <li key={s}>
-            {SENDERS[s].avatar} {SENDERS[s].name.split(' · ')[0]}
+            {SENDERS[s].avatar} {SENDERS[s].short}
           </li>
         ))}
       </ul>
@@ -40,12 +42,11 @@ export function Sidebar() {
 
 /** Who is in the channel, shown under the stats in the desktop side panel. */
 export function Members() {
-  const members: Sender[] = ['manager', 'teammate', 'agent', 'alerts', 'you']
   return (
     <div className="members" aria-hidden="true">
       <p className="side-heading">Участники</p>
       <ul className="side-list">
-        {members.map((s) => (
+        {MEMBERS.map((s) => (
           <li key={s}>
             {SENDERS[s].avatar} {SENDERS[s].name}
           </li>

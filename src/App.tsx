@@ -10,7 +10,7 @@ import { EndScreen } from './ui/EndScreen'
 import { endSummary } from './ui/endSummary'
 import { CHANNEL_NAME, MESSENGER_NAME } from './ui/labels'
 import { ReplyPanel } from './ui/ReplyPanel'
-import { Members, Sidebar } from './ui/Sidebar'
+import { Members, Sidebar } from './ui/MessengerChrome'
 import { StatsBar } from './ui/StatsBar'
 import { visibleStats } from './ui/visibleStats'
 

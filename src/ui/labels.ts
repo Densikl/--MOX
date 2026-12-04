@@ -9,14 +9,14 @@ export const CHANNEL_NAME = '# team-checkout'
 export const REPO_URL = 'https://github.com/Densikl/--MOX'
 export const WORKLOG_URL = `${REPO_URL}/blob/main/AI_WORKLOG.md`
 
-/** How each sender appears in the chat. Name colours keep 4.5:1 contrast on a white bubble. */
-export const SENDERS: Record<Sender, { name: string; avatar: string; color: string }> = {
-  manager: { name: 'Ольга · менеджер', avatar: '👩‍💼', color: '#be185d' },
-  agent: { name: 'Шустрик · агент', avatar: '🤖', color: '#0e7490' },
-  teammate: { name: 'Миша · сеньор', avatar: '🧔', color: '#6d28d9' },
-  alerts: { name: 'Алерты', avatar: '🚨', color: '#b45309' },
-  ceo: { name: 'Гендир', avatar: '👔', color: '#374151' },
-  you: { name: 'Вы', avatar: '🧑‍💻', color: '#4338ca' },
+/** How each sender appears in the chat; `short` is the name in the desktop DM list. Name colours keep 4.5:1 contrast on a white bubble. */
+export const SENDERS: Record<Sender, { name: string; short: string; avatar: string; color: string }> = {
+  manager: { name: 'Ольга · менеджер', short: 'Ольга', avatar: '👩‍💼', color: '#be185d' },
+  agent: { name: 'Шустрик · агент', short: 'Шустрик', avatar: '🤖', color: '#0e7490' },
+  teammate: { name: 'Миша · сеньор', short: 'Миша', avatar: '🧔', color: '#6d28d9' },
+  alerts: { name: 'Алерты', short: 'Алерты', avatar: '🚨', color: '#b45309' },
+  ceo: { name: 'Гендир', short: 'Гендир', avatar: '👔', color: '#374151' },
+  you: { name: 'Вы', short: 'Вы', avatar: '🧑‍💻', color: '#4338ca' },
 }
 
 export const STAT_LABELS: Record<Stat, string> = {
