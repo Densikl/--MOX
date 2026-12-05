@@ -57,3 +57,5 @@ Named paths:
 | Merged bug, then quietly hotfixed | Senior, because Energy falls below the Staff gate |
 
 Known gap: lying to the CEO in an otherwise careful run still gives CTO, because Trust has slack (it ends at 85 instead of 100). The trap makes lying worse in every run, but the grade does not change.
+
+The takeover cap stays, although it rarely decides the grade: in most takeover runs, the −15 Energy already holds the grade at Senior or below. Without the cap, 2,052 takeover runs would reach Staff (Staff 0.42% → 0.46%). None would reach CTO, because CTO also needs the commander flag. The cap keeps taking over the incident a guaranteed cost, even if later content makes it cheaper.
