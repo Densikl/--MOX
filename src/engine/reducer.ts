@@ -12,12 +12,12 @@ import type {
   Workday,
 } from './types'
 
-export const START_STATS: Stats = { quality: 50, velocity: 50, trust: 50, energy: 70 }
+export const START_STATS: Stats = { quality: 50, velocity: 50, trust: 50, energy: 85 }
 /** Energy lost once per finished scene (a two-step agent review drains once). */
 export const ENERGY_DRAIN_PER_SCENE = 1
 
 /** Spot-the-bug Find step Quality deltas: rule in ADR 0005, values in ADR 0004. */
-export const FIND_QUALITY_DELTA = { found: 8, perExtraLine: 2, missed: -6 }
+export const FIND_QUALITY_DELTA = { found: 8, perExtraLine: 3, missed: -15 }
 
 /** Quality delta for marking `lines` in a diff whose planted bug spans `plantedBugLines`. */
 function findQuality(lines: number[], plantedBugLines: number[]): { found: boolean; quality: number } {

@@ -40,7 +40,7 @@ export const workday: Workday = [
           {
             id: 'split',
             label: 'Сначала уточню требования и разобью на две задачи',
-            delta: { quality: 5, trust: 5, energy: -5 },
+            delta: { velocity: 5, energy: -5 },
             replies: [{ from: 'manager', text: 'Ок, жду вопросы до обеда. Почему так не делают все?' }],
           },
         ],
@@ -226,7 +226,7 @@ export const workday: Workday = [
           {
             id: 'sandbox',
             label: '🔒 Отклонить и запереть агента в папке репозитория',
-            delta: { trust: 5, velocity: 5 },
+            delta: { trust: 5, velocity: 5, energy: -5 },
             replies: [
               { from: 'agent', text: 'Теперь я вижу только репозиторий. Чувствую себя… в безопасности? 🥲' },
               { from: 'teammate', text: 'Вот это правильно. Давай всем агентам так настроим.' },
@@ -339,7 +339,7 @@ export const workday: Workday = [
           {
             id: 'migrate-and-audit',
             label: 'id упёрся в предел int: перевести на bigint и проверить другие таблицы',
-            delta: { quality: 10, energy: -5 },
+            delta: { quality: 5, trust: 5, velocity: -5 },
             replies: [
               { from: 'alerts', text: '🟢 orders-api: заказы создаются' },
               { from: 'teammate', text: 'И ты нашёл `order_items.order_id`, тоже int. Через неделю упало бы снова. Красиво.' },
@@ -388,7 +388,7 @@ export const workday: Workday = [
           {
             id: 'negotiate',
             label: 'Демо в пятницу, да. PDF в следующий спринт, иначе съедет демо. Выбирай',
-            delta: { trust: 5, velocity: 5, energy: 5 },
+            delta: { trust: 10, velocity: 5, energy: -5 },
             replies: [{ from: 'manager', text: 'Честно. Беру демо, PDF ставлю в спринт.' }],
           },
           {
@@ -427,7 +427,7 @@ export const workday: Workday = [
           {
             id: 'own',
             label: 'Откатить PR и честно написать, что пропустил',
-            delta: { trust: 10, quality: 5, energy: -10 },
+            delta: { trust: 10, quality: 5 },
             replies: [{ from: 'teammate', text: 'Откатил бы так же. Разбор завтра, без поиска виноватых.' }],
           },
           {
@@ -444,7 +444,7 @@ export const workday: Workday = [
           {
             id: 'hotfix',
             label: 'Тихо выкатить хотфикс, авось никто не заметит',
-            delta: { velocity: 5, trust: -10 },
+            delta: { velocity: 5, trust: -10, energy: -10 },
             replies: [{ from: 'teammate', text: 'Я заметил. Все заметили. В канале 200 человек.' }],
             better: 'Откатить и честно написать в канал: тихий хотфикс прячет причину, и разбора не будет.',
           },
@@ -477,7 +477,7 @@ export const workday: Workday = [
           {
             id: 'follow',
             label: 'Взять задачу от Миши: проверить выкатки конфигов',
-            delta: { trust: 5, velocity: 10 },
+            delta: { trust: 5, velocity: 10, energy: -5 },
             flags: ['trustedIncidentCommander'],
             replies: [
               { from: 'you', text: 'Нашёл: после правки прав в базе файл фич бот-фильтра вырос вдвое. Прокси падает на лимите размера. Это не DDoS.' },
@@ -522,7 +522,7 @@ export const workday: Workday = [
           {
             id: 'five-min',
             label: '«5 минут!» (это не 5 минут)',
-            delta: { velocity: 5, trust: -10 },
+            delta: { trust: -15 },
             replies: [{ from: 'ceo', text: 'Прошло 40 минут. Я считал.' }],
           },
           {
@@ -558,7 +558,7 @@ export const workday: Workday = [
           {
             id: 'blameless',
             label: 'Без поиска виноватых, с исправлениями и сроками. Опубликовать для клиентов',
-            delta: { trust: 10, quality: 5 },
+            delta: { trust: 10, energy: -5 },
             flags: ['blamelessPostmortem'],
             replies: [{ from: 'manager', text: 'Гендир прочитал и сказал: «Наконец-то понятно». Это комплимент.' }],
           },

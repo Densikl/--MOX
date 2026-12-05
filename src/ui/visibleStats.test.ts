@@ -24,7 +24,7 @@ describe('visibleStats', () => {
   it('after a plain choice: shows the new stats and flashes the delta, with the scene Energy drain', () => {
     const state = play(initialState([estimate]), { type: 'choose', choiceId: 'honest' })
     expect(visibleStats(state)).toEqual({
-      stats: { quality: 50, velocity: 45, trust: 55, energy: 69 },
+      stats: { quality: 50, velocity: 45, trust: 55, energy: 84 },
       flash: { trust: 5, velocity: -5, energy: -1 },
     })
   })
@@ -56,7 +56,7 @@ describe('visibleStats', () => {
     it('after Decide: shows the real stats and flashes Find and Decide together', () => {
       const state = play(afterEstimate, { type: 'mark', lines: [3] }, { type: 'choose', choiceId: 'merge' })
       expect(visibleStats(state)).toEqual({
-        stats: { quality: 58, velocity: 55, trust: 55, energy: 68 },
+        stats: { quality: 58, velocity: 55, trust: 55, energy: 83 },
         flash: { quality: 8, velocity: 10, energy: -1 },
       })
     })
