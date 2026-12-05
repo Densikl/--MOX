@@ -8,10 +8,13 @@ export interface SideMessage {
   text: string
 }
 
-/** Messages that appear once the run reaches a scene, so the messenger reacts to the workday. */
+/**
+ * Live messages: they appear as soon as the run reaches a scene, before the player decides anything there.
+ * So they must not depend on the player's choices, nor hint at the answer.
+ */
 export interface LiveMessages {
   /** Scene id from the workday. */
-  afterScene: string
+  onScene: string
   messages: SideMessage[]
 }
 

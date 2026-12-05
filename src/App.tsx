@@ -10,7 +10,7 @@ import { revealScrollTop } from './ui/chatScroll'
 import { DiffSheet } from './ui/DiffSheet'
 import { EndScreen } from './ui/EndScreen'
 import { endSummary } from './ui/endSummary'
-import { CHANNEL_NAME, MESSENGER_NAME, RUN_CHANNEL_ID, SENDERS } from './ui/labels'
+import { CHANNEL_NAME, MESSENGER_NAME, RUN_CHANNEL_ID, sideTitle } from './ui/labels'
 import { ReplyPanel } from './ui/ReplyPanel'
 import { Members, Sidebar } from './ui/MessengerChrome'
 import { sideMessages } from './ui/sideLog'
@@ -26,7 +26,7 @@ const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: r
 const DESKTOP = '(min-width: 64rem)'
 
 /** Side-channel messages already read, per channel: the history minus what starts unread. */
-const initialRead = () => Object.fromEntries(sideChannels.map((c) => [c.id, c.messages.length - (c.unread ?? 0)]))
+const initialReadCounts = () => Object.fromEntries(sideChannels.map((c) => [c.id, c.messages.length - (c.unread ?? 0)]))
 
 export default function App() {
   const [run, dispatch] = useReducer(runReducer, workday, initialState)
@@ -42,7 +42,7 @@ export default function App() {
   const [showEnd, setShowEnd] = useState(false)
   /** The channel or DM open in the main area (DEN-22): UI state only, the run is untouched by switching. */
   const [channelId, setChannelId] = useState(RUN_CHANNEL_ID)
-  const [read, setRead] = useState(initialRead)
+  const [readCounts, setReadCounts] = useState(initialReadCounts)
 
   const items = buildChat(run)
   const scene = currentScene(run)
@@ -50,13 +50,15 @@ export default function App() {
   const findId = decision?.kind === 'spot-the-bug' ? decision.id : null
   const { stats, flash } = visibleStats(run)
 
-  const side = sideChannels.find((c) => c.id === channelId) ?? null
-  const sideLog = side ? sideMessages(side, run) : []
+  /** The side channel open instead of the run's channel, if any. */
+  const openSide = sideChannels.find((c) => c.id === channelId) ?? null
+  const sideLog = openSide ? sideMessages(openSide, run) : []
   // Messages arriving in the open side channel are read at once.
-  if (side && sideLog.length > read[side.id]) setRead({ ...read, [side.id]: sideLog.length })
-  const unread = Object.fromEntries(
-    sideChannels.map((c) => [c.id, c.id === channelId ? 0 : Math.max(0, sideMessages(c, run).length - read[c.id])]),
+  if (openSide && sideLog.length > readCounts[openSide.id]) setReadCounts({ ...readCounts, [openSide.id]: sideLog.length })
+  const unreadCounts = Object.fromEntries(
+    sideChannels.map((c) => [c.id, c.id === channelId ? 0 : Math.max(0, sideMessages(c, run).length - readCounts[c.id])]),
   )
+  const channelTitle = openSide ? sideTitle(openSide) : CHANNEL_NAME
 
   // Items added since the last render fade in one after another; a restart shows everything anew.
   const [seen, setSeen] = useState({ count: 0, firstNew: 0 })
@@ -99,7 +101,6 @@ export default function App() {
     // Coming back shows the run as it was, without replaying the fade-ins.
     setSeen({ count: items.length, firstNew: items.length })
     setChannelId(id)
-    setSheet(null)
     setShowEnd(false)
   }
 
@@ -133,13 +134,13 @@ export default function App() {
     setSheet(null)
     setPendingMarks([])
     setShowEnd(false)
-    setRead(initialRead())
+    setReadCounts(initialReadCounts())
   }
 
   if (showEnd) {
     return (
       <div className="app app-end">
-        <Sidebar active={null} unread={unread} onOpen={openChannel} />
+        <Sidebar active={null} unread={unreadCounts} onOpen={openChannel} />
         <EndScreen summary={endSummary(run)} onReplay={restart} />
       </div>
     )
@@ -157,11 +158,11 @@ export default function App() {
 
   return (
     <div className="app">
-      <Sidebar active={channelId} unread={unread} onOpen={openChannel} />
+      <Sidebar active={channelId} unread={unreadCounts} onOpen={openChannel} />
       <header className="top">
         <div className="channel">
-          <h1>{side ? (side.with ? `${SENDERS[side.with].avatar} ${side.title}` : side.title) : CHANNEL_NAME}</h1>
-          <span className="messenger">{side ? side.topic : MESSENGER_NAME}</span>
+          <h1>{channelTitle}</h1>
+          <span className="messenger">{openSide ? openSide.topic : MESSENGER_NAME}</span>
         </div>
       </header>
 
@@ -171,7 +172,8 @@ export default function App() {
           Статы
         </h2>
         <StatsBar stats={stats} flash={flash} flashKey={run.history.length} />
-        <Members />
+        {/* The members are the run's cast, so they show in its channel only. */}
+        {openSide ? null : <Members />}
       </aside>
 
       {/* Only the run's channel announces new messages: a side channel is read-only and shows all at once. */}
@@ -179,11 +181,12 @@ export default function App() {
         className="chat"
         ref={chatRef}
         onAnimationStart={onItemAppears}
-        aria-live={side ? undefined : 'polite'}
-        aria-relevant={side ? undefined : 'additions'}
+        aria-label={channelTitle}
+        aria-live={openSide ? undefined : 'polite'}
+        aria-relevant={openSide ? undefined : 'additions'}
       >
-        {side ? (
-          <SideChat key={side.id} messages={sideLog} />
+        {openSide ? (
+          <SideChat key={openSide.id} messages={sideLog} />
         ) : (
           <Chat
             items={items}
@@ -196,7 +199,7 @@ export default function App() {
         )}
       </main>
 
-      {side ? (
+      {openSide ? (
         <div className="replies-slot">
           <div className="replies">
             <p className="replies-label">

@@ -1,6 +1,6 @@
 import { sideChannels } from '../content/sideChannels'
 import type { Sender } from '../engine/types'
-import { CHANNEL_NAME, MESSENGER_NAME, plural, RUN_CHANNEL_ID, SENDERS } from './labels'
+import { CHANNEL_NAME, MESSENGER_NAME, plural, RUN_CHANNEL_ID, SENDERS, sideTitle } from './labels'
 
 interface SidebarItem {
   id: string
@@ -12,9 +12,8 @@ const CHANNELS: SidebarItem[] = [
   ...sideChannels.filter((c) => c.kind === 'channel').map((c) => ({ id: c.id, label: c.title })),
   { id: RUN_CHANNEL_ID, label: CHANNEL_NAME },
 ]
-const DIRECT: SidebarItem[] = sideChannels
-  .filter((c) => c.kind === 'dm')
-  .map((c) => ({ id: c.id, label: c.with ? `${SENDERS[c.with].avatar} ${SENDERS[c.with].short}` : c.title }))
+const DIRECT: SidebarItem[] = sideChannels.filter((c) => c.kind === 'dm').map((c) => ({ id: c.id, label: sideTitle(c) }))
+
 /** The CEO only drops in during the outage, so isn't listed. */
 const MEMBERS: Sender[] = ['manager', 'teammate', 'agent', 'alerts', 'you']
 

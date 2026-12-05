@@ -3,7 +3,7 @@ import type { SideChannel } from './sideTypes'
 /**
  * The sidebar's other channels and DMs at «Купикот» (DEN-22): read-only flavour around `# team-checkout`.
  * Kept apart from the workday, so nothing here can change stats, flags or the grade.
- * Live messages must not depend on the player's choices: they fire on scenes every run reaches.
+ * Live messages fire when a scene starts, before the player decides there, so they must not depend on choices or hint at them.
  */
 export const sideChannels: SideChannel[] = [
   {
@@ -22,22 +22,22 @@ export const sideChannels: SideChannel[] = [
     unread: 1,
     live: [
       {
-        afterScene: 'incident-integer-overflow',
+        onScene: 'incident-integer-overflow',
         messages: [
           { from: 'alerts', text: '🔴 orders-api: 100% ошибок при создании заказа\n`ERROR: integer out of range`' },
           { from: 'petya', text: 'Саппорт тонет 🆘 Клиенты не могут купить даже когтеточку.' },
         ],
       },
       {
-        afterScene: 'incident-config-outage',
+        onScene: 'incident-config-outage',
         messages: [
-          { from: 'alerts', text: '🔴 03:12 · checkout: 5xx на всех узлах\n🔴 03:12 · catalog: 5xx на всех узлах\n🔴 03:12 · всё остальное: тоже' },
+          { from: 'alerts', text: '🔴 03:12 · checkout: 5xx, ошибок 40%\n🔴 03:12 · catalog: 5xx, ошибок 38%\n🔴 03:13 · всё остальное: тоже краснеет' },
           { from: 'alerts', text: '📟 Дежурный пейджнут. Дважды. Трижды.' },
         ],
       },
       {
-        afterScene: 'postmortem',
-        messages: [{ from: 'teammate', text: '📄 Черновик постмортема по ночному сбою: `wiki/postmortems/2026-12-05-config-outage`. Комментарии приветствуются, обвинения нет.' }],
+        onScene: 'postmortem',
+        messages: [{ from: 'teammate', text: '📄 Таймлайн ночного сбоя собран: `wiki/incidents/2026-12-05-night-outage`. Кто был в ночи, проверьте, всё ли верно.' }],
       },
     ],
   },
@@ -56,11 +56,11 @@ export const sideChannels: SideChannel[] = [
     unread: 2,
     live: [
       {
-        afterScene: 'scope',
+        onScene: 'scope',
         messages: [{ from: 'petya', text: 'Шаверма была отличная. Шустрик, ты ничего не потерял. Хотя…' }],
       },
       {
-        afterScene: 'incident-config-outage',
+        onScene: 'incident-config-outage',
         messages: [{ from: 'lena', text: 'Почему у меня в 3 ночи 47 уведомлений? Я дизайнер 😴' }],
       },
     ],
@@ -78,12 +78,12 @@ export const sideChannels: SideChannel[] = [
     ],
     live: [
       {
-        afterScene: 'quick-fix',
+        onScene: 'quick-fix',
         messages: [{ from: 'deploy', text: '❄️ Code freeze активен. Деплои в прод только через PR с двумя апрувами.' }],
       },
       {
-        afterScene: 'postmortem',
-        messages: [{ from: 'deploy', text: '🚢 config-service v1.3.1 в проде\n• валидация конфига перед раскаткой\n• раскатка по одному узлу, а не на все сразу' }],
+        onScene: 'postmortem',
+        messages: [{ from: 'deploy', text: '⏸ Деплои конфигов на паузе до разбора ночного сбоя. Код катим как обычно.' }],
       },
     ],
   },
@@ -116,8 +116,8 @@ export const sideChannels: SideChannel[] = [
     unread: 2,
     live: [
       {
-        afterScene: 'incident-config-outage',
-        messages: [{ from: 'teammate', text: 'Ночью командую я. Если надо будет, дам тебе задачу. Не геройствуй.' }],
+        onScene: 'incident-config-outage',
+        messages: [{ from: 'teammate', text: 'Ты тоже не спишь? Наливай кофе ☕ Ночь будет длинной.' }],
       },
     ],
   },
@@ -136,7 +136,7 @@ export const sideChannels: SideChannel[] = [
     unread: 1,
     live: [
       {
-        afterScene: 'scope',
+        onScene: 'scope',
         messages: [{ from: 'agent', text: 'Пока вы заняты, я прочитал весь репозиторий. Есть идеи, как переписать его на новом фреймворке за выходные 🚀' }],
       },
     ],

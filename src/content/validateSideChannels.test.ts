@@ -37,37 +37,37 @@ describe('validateSideChannels', () => {
   it('finds no problems in well-formed channels', () => {
     const channels = [
       channel('offtop', { unread: 1 }),
-      channel('incidents', { live: [{ afterScene: 'outage', messages: [{ from: 'alerts', text: '🔴' }] }] }),
+      channel('incidents', { live: [{ onScene: 'outage', messages: [{ from: 'alerts', text: '🔴' }] }] }),
       channel('dm-manager', { kind: 'dm', title: 'Ольга', with: 'manager' }),
     ]
     expect(validateSideChannels(channels, workday)).toEqual([])
   })
 
-  it('reports live messages after a scene the workday does not have', () => {
-    const channels = [channel('incidents', { live: [{ afterScene: 'nope', messages: [{ from: 'alerts', text: '🔴' }] }] })]
+  it('reports live messages on a scene the workday does not have', () => {
+    const channels = [channel('incidents', { live: [{ onScene: 'nope', messages: [{ from: 'alerts', text: '🔴' }] }] })]
     expect(validateSideChannels(channels, workday)).toEqual([
-      'channel incidents: live messages after scene nope, which is not in the workday',
+      'channel incidents: live messages on scene nope, which is not in the workday',
     ])
   })
 
-  it('reports live messages after a consequence scene, which some runs skip', () => {
+  it('reports live messages on a consequence scene, which some runs skip', () => {
     const withConsequence = [...workday, scene('fallout', { slot: 'consequence', onlyIf: 'mergedBadPR' })]
-    const channels = [channel('incidents', { live: [{ afterScene: 'fallout', messages: [{ from: 'alerts', text: '🔴' }] }] })]
+    const channels = [channel('incidents', { live: [{ onScene: 'fallout', messages: [{ from: 'alerts', text: '🔴' }] }] })]
     expect(validateSideChannels(channels, withConsequence)).toEqual([
-      'channel incidents: live messages after consequence scene fallout, which some runs skip',
+      'channel incidents: live messages on consequence scene fallout, which some runs skip',
     ])
   })
 
   it('reports duplicate ids, an empty history and blank messages', () => {
     const channels = [
       channel('offtop', { messages: [] }),
-      channel('offtop', { live: [{ afterScene: 'outage', messages: [{ from: 'lena', text: ' ' }] }] }),
+      channel('offtop', { live: [{ onScene: 'outage', messages: [{ from: 'lena', text: ' ' }] }] }),
       channel('releases', { messages: [{ from: 'deploy', text: '' }] }),
     ]
     expect(validateSideChannels(channels, workday)).toEqual([
       'channel offtop: has no messages',
       'channel offtop: duplicate channel id',
-      'channel offtop: live message 0 after outage is empty',
+      'channel offtop: live message 0 on outage is empty',
       'channel releases: message 0 is empty',
     ])
   })

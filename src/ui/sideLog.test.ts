@@ -33,8 +33,8 @@ const incidents: SideChannel = {
   topic: 'Алерты',
   messages: [{ from: 'alerts', text: 'Old alert' }],
   live: [
-    { afterScene: 'outage', messages: [{ from: 'alerts', text: 'Outage alert' }] },
-    { afterScene: 'postmortem', messages: [{ from: 'teammate', text: 'Postmortem link' }] },
+    { onScene: 'outage', messages: [{ from: 'alerts', text: 'Outage alert' }] },
+    { onScene: 'postmortem', messages: [{ from: 'teammate', text: 'Postmortem link' }] },
   ],
 }
 

@@ -7,5 +7,5 @@ export function sideMessages(channel: SideChannel, run: RunState): SideMessage[]
     const index = run.workday.findIndex((s) => s.id === sceneId)
     return index !== -1 && index <= run.sceneIndex
   }
-  return [...channel.messages, ...(channel.live ?? []).filter((l) => reached(l.afterScene)).flatMap((l) => l.messages)]
+  return [...channel.messages, ...(channel.live ?? []).filter((l) => reached(l.onScene)).flatMap((l) => l.messages)]
 }

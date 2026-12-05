@@ -25,11 +25,11 @@ export function validateSideChannels(channels: readonly SideChannel[], workday: 
     if (channel.kind === 'dm' && !channel.with) report('a DM needs who it is with')
 
     for (const live of channel.live ?? []) {
-      const scene = scenes.get(live.afterScene)
-      if (!scene) report(`live messages after scene ${live.afterScene}, which is not in the workday`)
-      else if (scene.onlyIf) report(`live messages after consequence scene ${scene.id}, which some runs skip`)
+      const scene = scenes.get(live.onScene)
+      if (!scene) report(`live messages on scene ${live.onScene}, which is not in the workday`)
+      else if (scene.onlyIf) report(`live messages on consequence scene ${scene.id}, which some runs skip`)
       live.messages.forEach((m, i) => {
-        if (!m.text.trim()) report(`live message ${i} after ${live.afterScene} is empty`)
+        if (!m.text.trim()) report(`live message ${i} on ${live.onScene} is empty`)
       })
     }
   }

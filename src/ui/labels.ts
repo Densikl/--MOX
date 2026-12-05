@@ -1,5 +1,5 @@
 import { STATS } from '../engine/types'
-import type { Author } from '../content/sideTypes'
+import type { Author, SideChannel } from '../content/sideTypes'
 import type { Delta, DiffLine, SpotTheBugDecision, Stat } from '../engine/types'
 
 /** The made-up messenger (ADR 0005: no imitation of a real product). */
@@ -26,6 +26,11 @@ export const SENDERS: Record<Author, { name: string; short: string; avatar: stri
   deploy: { name: 'Деплой-бот', short: 'Деплой-бот', avatar: '🚢', color: '#047857' },
   lena: { name: 'Лена · дизайн', short: 'Лена', avatar: '🎨', color: '#c2410c' },
   petya: { name: 'Петя · поддержка', short: 'Петя', avatar: '🎧', color: '#1d4ed8' },
+}
+
+/** How a side channel is named in the sidebar and its header: a DM gets the person's avatar. */
+export function sideTitle(channel: SideChannel): string {
+  return channel.with ? `${SENDERS[channel.with].avatar} ${channel.title}` : channel.title
 }
 
 export const STAT_LABELS: Record<Stat, string> = {
