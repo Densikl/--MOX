@@ -5,7 +5,7 @@ Date: 2026-12-03 · Status: Accepted
 ## Testing
 - Unit tests written test-first: stat reducer, grade calculation, caps, CTO secret, conditional-scene selection.
 - A content-validation test: every scene has valid choices, deltas in range, source links present, no dangling scene IDs.
-- Playwright: two paths (a perfect run → CTO, a disaster run → Junior cap) at mobile and desktop viewports.
+- Playwright: two paths (a perfect run → CTO, a strong run that approves `rm -rf` → Junior cap) at mobile and desktop viewports.
 - No component tests. Plus code review and manual desktop + mobile checks.
 
 ## Worklog
