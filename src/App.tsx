@@ -5,6 +5,7 @@ import { currentDecision, currentScene, runReducer, initialState } from './engin
 import type { SpotTheBugDecision } from './engine/types'
 import { Chat } from './ui/Chat'
 import { buildChat } from './ui/chatLog'
+import { revealScrollTop } from './ui/chatScroll'
 import { DiffSheet } from './ui/DiffSheet'
 import { EndScreen } from './ui/EndScreen'
 import { endSummary } from './ui/endSummary'
@@ -60,10 +61,18 @@ export default function App() {
     chatRef.current?.scrollTo({ top: chatRef.current.scrollHeight })
   }, [run.history.length, restartCount])
 
+  // Scroll the chat only: scrollIntoView would also scroll .app and the page, leaving blank space (DEN-21).
   const onItemAppears = (e: AnimationEvent) => {
-    if ((e.target as Element).classList.contains('enter')) {
-      ;(e.target as Element).scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-    }
+    const chat = chatRef.current
+    const item = e.target as Element
+    if (!chat || !item.classList.contains('enter')) return
+    const chatTop = chat.getBoundingClientRect().top + chat.clientTop
+    const box = item.getBoundingClientRect()
+    const top = revealScrollTop(
+      { scrollTop: chat.scrollTop, height: chat.clientHeight },
+      { top: box.top - chatTop + chat.scrollTop, height: box.height },
+    )
+    if (top !== chat.scrollTop) chat.scrollTo({ top, behavior: 'smooth' })
   }
 
   const toggleLine = (line: number) => {
