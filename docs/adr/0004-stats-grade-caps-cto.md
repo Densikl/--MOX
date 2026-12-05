@@ -26,14 +26,14 @@ Settled with the grade-model prototype and implemented in `src/engine/grade.ts`:
 ## Update 2026-12-05: balance pass (DEN-12)
 The DEN-10 content made CTO (1.04%) more common than Staff (0.67%). The careful run also ended at Quality 100 and Trust 100, so only Velocity and Energy decided its grade. Missing all three planted bugs still gave CTO. Lying to the CEO ("5 minutes!") helped the careful run, because its Velocity +5 went to a binding stat.
 
-`gradeDistribution` (`src/engine/distribution.ts`) now plays every run, with 4 Find options per review as in the prototype: a clean find, the bug plus 2 extra lines, every line, nothing. That is 6,298,560 runs. `src/content/workday.test.ts` checks the distribution and the named paths in CI.
+`gradeDistribution` (`src/engine/distribution.ts`) now plays every run, with 4 typical mark sets per Find step as in the prototype: a clean find, the bug plus 2 extra lines, every line, nothing. That is 6,298,560 runs. `src/content/workday.test.ts` checks the distribution and the named paths in CI.
 
 Changes:
 - **Start Energy 85** (was 70). This replaces the prototype's "go home" refill (+15), which the drafted workday no longer has.
 - **Find: +8, −3 per extra marked line, never below a −15 miss** (was +8 / −2 / −6). The rule in ADR 0005 is unchanged; only the numbers are new.
-- **Every leadership choice has a cost:** rm -rf sandbox, negotiate scope, follow the commander and the blameless post-mortem each cost 5 Energy.
+- **Every leadership choice has a cost:** rm -rf sandbox, negotiate scope, follow the commander and the blameless post-mortem each cost 5 Energy. Negotiate scope also gives Trust +10 (was +5), so it stays the strongest answer to scope creep.
 - **"5 minutes!" to the CEO is a trap:** Trust −15, no upside. This is not a new cap.
-- **Less Quality slack:** splitting the task and the blameless post-mortem no longer give Quality. Migrate and audit is now Quality +5, Trust +5, Velocity −5.
+- **Less Quality slack:** the blameless post-mortem no longer gives Quality. Splitting the task is now Velocity +5, Energy −5 (was Quality +5, Trust +5, Energy −5): clear scope makes the work faster. Migrate and audit is now Quality +5, Trust +5, Velocity −5 (was Quality +10, Energy −5).
 
 | | Junior | Middle | Senior | Staff | CTO |
 |---|---|---|---|---|---|

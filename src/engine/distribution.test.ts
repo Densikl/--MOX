@@ -33,7 +33,7 @@ describe('gradeDistribution', () => {
     })
   })
 
-  it('tries 4 Find options per review: clean find, find plus 2 extra lines, mark every line, mark nothing', () => {
+  it('tries 4 typical mark sets per Find step: clean find, find plus 2 extra lines, every line, nothing', () => {
     const review: Scene = {
       id: 'review',
       slot: 'agent-review',

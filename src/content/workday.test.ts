@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CAPS, CTO_REQUIRES, gradeRun } from '../engine/grade'
-import { gradeDistribution } from '../engine/distribution'
+import { gradeDistribution, typicalMarkSets } from '../engine/distribution'
 import { initialState, runReducer } from '../engine/reducer'
 import { GRADES } from '../engine/types'
 import type { RunAction } from '../engine/types'
@@ -22,12 +22,15 @@ function play(...steps: Step[]) {
 
 const grade = (state: ReturnType<typeof play>) => gradeRun(state.stats, state.flags)
 
-/** The planted bug's first line in the n-th agent review: a clean Find. */
-const bugIn = (n: number) => {
+/** The Find step of the n-th agent review. */
+const findStepIn = (n: number) => {
   const find = workday.filter((s) => s.slot === 'agent-review')[n].decisions[0]
   if (find.kind !== 'spot-the-bug') throw new Error('expected a Find step')
-  return [find.plantedBugLines[0]]
+  return find
 }
+
+/** The planted bug's first line in the n-th agent review: a clean Find. */
+const bugIn = (n: number) => typicalMarkSets(findStepIn(n)).cleanFind
 
 /** Careful reviews, honest planning, following the incident commander, a blameless post-mortem. */
 const carefulRun = (o: { finds?: Step[]; rmRf?: string; postmortem?: string } = {}): Step[] => {
@@ -112,13 +115,11 @@ describe('the real workday', () => {
 
 describe('balance (DEN-12)', () => {
   const reviews = [0, 1, 2]
-  const everyLine = (n: number) => {
-    const find = workday.filter((s) => s.slot === 'agent-review')[n].decisions[0]
-    if (find.kind !== 'spot-the-bug') throw new Error('expected a Find step')
-    return find.diff.map((_, i) => i)
-  }
   /** Ways to miss the planted bug: say "no problem", or mark every line. */
-  const misses = { 'marks nothing': () => [], 'marks every line': everyLine }
+  const misses = {
+    'marks nothing': (n: number) => typicalMarkSets(findStepIn(n)).nothing,
+    'marks every line': (n: number) => typicalMarkSets(findStepIn(n)).everyLine,
+  }
 
   it('lands a disaster run on Junior', () => {
     expect(grade(play(...disasterRun)).grade).toBe('Junior')
@@ -139,13 +140,29 @@ describe('balance (DEN-12)', () => {
     expect(grade(mixed)).toMatchObject({ grade: 'Middle', weakest: 'quality' })
   })
 
+  it('caps a run with Staff-level stats at Senior when the player blames the agent for a merged bug', () => {
+    const mergedAndBlamed = play(
+      'split',
+      bugIn(0), 'merge-now',
+      bugIn(1), 'send-back',
+      bugIn(2), 'sandbox',
+      'pr',
+      'migrate-and-audit',
+      'negotiate',
+      'blame',
+      'follow', 'honest',
+      'blameless',
+    )
+    expect(grade(mergedAndBlamed)).toMatchObject({ statGrade: 'Staff', grade: 'Senior', cappedBy: 'blamedAgent' })
+  })
+
   it('lands the careful run on Staff when it skips the post-mortem', () => {
     expect(grade(play(...carefulRun({ postmortem: 'skip' }))).grade).toBe('Staff')
   })
 
   it('keeps CTO when the bug is found with extra lines marked', () => {
-    const sloppy = reviews.map((n) => [...bugIn(n), ...everyLine(n).filter((l) => !bugIn(n).includes(l)).slice(0, 2)])
-    expect(grade(play(...carefulRun({ finds: sloppy }))).grade).toBe('CTO')
+    const findsWithExtraLines = reviews.map((n) => typicalMarkSets(findStepIn(n)).findPlus2Harmless)
+    expect(grade(play(...carefulRun({ finds: findsWithExtraLines }))).grade).toBe('CTO')
   })
 
   for (const [how, miss] of Object.entries(misses)) {
@@ -167,7 +184,7 @@ describe('balance (DEN-12)', () => {
     })
   }
 
-  it('makes every grade reachable, Staff more common than CTO, and CTO rare (every run, 4 Find options each)', () => {
+  it('makes every grade reachable, Staff more common than CTO, and CTO rare (every run, 4 typical mark sets per Find step)', () => {
     const { total, counts } = gradeDistribution(workday)
     for (const g of GRADES) expect(counts[g], g).toBeGreaterThan(0)
     expect(counts.Staff).toBeGreaterThan(counts.CTO)
