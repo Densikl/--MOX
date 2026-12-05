@@ -38,7 +38,7 @@ body,
   height: 100%;
 }
 
-/* Its own formatting context, so the desktop .app margin stays inside instead of pushing body down. */
+/* Its own formatting context, so the desktop .app margin stays inside instead of pushing body down (DEN-21). */
 #root {
   display: flow-root;
 }
@@ -87,7 +87,9 @@ code {
 
 /* ---------- frame: full screen on phones, a centred column on desktop ---------- */
 
+/* Positioned, so absolute .sr-only text anywhere in the app is clipped by it, never stretching the page (DEN-21). */
 .app {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100dvh;
@@ -197,13 +199,9 @@ code {
 
 /* ---------- chat ---------- */
 
-/* Positioned, so absolute .sr-only text inside is clipped by the chat instead of stretching the page (DEN-21). */
-.chat,
-.end {
-  position: relative;
-}
-
 .chat {
+  /* Positioned, so absolute .sr-only text inside is clipped by the chat instead of stretching the page (DEN-21). */
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -660,6 +658,8 @@ button.ln:focus-visible {
 /* ---------- end screen ---------- */
 
 .end {
+  /* Clips absolute .sr-only text inside, like .chat (DEN-21). */
+  position: relative;
   flex: 1;
   overflow-y: auto;
   display: grid;
