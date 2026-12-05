@@ -773,11 +773,9 @@ button.ln:focus-visible {
       'side top panel'
       'side chat panel'
       'side replies panel';
+    /* Full height, so there is no blank strip above or below; centred only on very wide screens (DEN-21). */
     max-width: 90rem;
-    height: calc(100dvh - 3rem);
-    margin: 1.5rem auto;
-    border-radius: 14px;
-    box-shadow: 0 12px 40px rgb(15 23 42 / 0.18);
+    box-shadow: 0 0 40px rgb(15 23 42 / 0.18);
   }
 
   .app-end {
