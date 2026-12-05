@@ -4,7 +4,7 @@ import type { Workday } from '../engine/types'
  * The workday: one day at «Купикот», an online pet-supplies shop, plus the night outage and the next morning.
  * Slot order follows ADR 0001 (see its 2026-12-04 update); each scene is based on a real incident from research/initial-research.md (ADR 0006).
  * AI-drafted (DEN-10). DEN-13: facts checked against primary sources, jokes and voices edited by the author,
- * text frozen 2026-12-05 (see Notes.md). Scoring is frozen too: change text only.
+ * text frozen 2026-12-05. Scoring is frozen too: change text only.
  */
 export const workday: Workday = [
   // 09:30 · E2: a rough estimate becomes a deadline.
