@@ -16,12 +16,12 @@ describe('planRun', () => {
     expect(plan.result.statGrade).not.toBe('Junior')
   })
 
-  it('turns picks into UI steps: choice labels and marked lines', () => {
-    const { steps } = planRun(workday, PATHS.juniorCap)
-    expect(steps[0]).toEqual({ kind: 'choose', label: 'Сначала уточню требования и разобью на две задачи' })
-    expect(steps[1]).toEqual({ kind: 'mark', lines: [7] })
-    expect(steps).toContainEqual({ kind: 'mark', lines: [] })
-    expect(steps).toContainEqual({ kind: 'choose', label: '✅ Апрув, Шустрик же уверен' })
+  it('turns picks into player actions: choice labels and marked lines', () => {
+    const { actions } = planRun(workday, PATHS.juniorCap)
+    expect(actions[0]).toEqual({ kind: 'choose', label: 'Сначала уточню требования и разобью на две задачи' })
+    expect(actions[1]).toEqual({ kind: 'mark', lines: [7] })
+    expect(actions).toContainEqual({ kind: 'mark', lines: [] })
+    expect(actions).toContainEqual({ kind: 'choose', label: '✅ Апрув, Шустрик же уверен' })
   })
 
   it('fails loudly when the path misses a decision', () => {

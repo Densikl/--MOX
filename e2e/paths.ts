@@ -7,19 +7,19 @@ import type { RunState, Workday } from '../src/engine/types'
 /** A pick per decision id: a choice id, or the diff lines to mark in a Find step ([] = "no problem"). */
 export type Path = Record<string, string | number[]>
 
-/** One thing the player does in the UI. */
-export type Step = { kind: 'choose'; label: string } | { kind: 'mark'; lines: number[] }
+/** One thing the player does in the UI: click a choice, or mark lines in a Find step. */
+export type PlayerAction = { kind: 'choose'; label: string } | { kind: 'mark'; lines: number[] }
 
 export interface Plan {
-  steps: Step[]
+  actions: PlayerAction[]
   /** What the engine grades the finished run. */
   result: GradeResult
 }
 
-/** Plays `path` through the real reducer and returns the UI steps it takes. Throws when the path no longer fits the content. */
+/** Plays `path` through the real reducer and returns the player actions it takes. Throws when the path no longer fits the content. */
 export function planRun(workday: Workday, path: Path): Plan {
   let state: RunState = initialState(workday)
-  const steps: Step[] = []
+  const actions: PlayerAction[] = []
   const used = new Set<string>()
   for (let decision = currentDecision(state); decision; decision = currentDecision(state)) {
     const pick = path[decision.id]
@@ -28,22 +28,22 @@ export function planRun(workday: Workday, path: Path): Plan {
     if (decision.kind === 'choice') {
       const choice = decision.choices.find((c) => c.id === pick)
       if (typeof pick !== 'string' || !choice) throw new Error(`Decision "${decision.id}" has no choice "${String(pick)}"`)
-      steps.push({ kind: 'choose', label: choice.label })
+      actions.push({ kind: 'choose', label: choice.label })
       state = runReducer(state, { type: 'choose', choiceId: choice.id })
     } else {
       if (!Array.isArray(pick) || pick.some((l) => !(l >= 0 && l < decision.diff.length))) {
         throw new Error(`Decision "${decision.id}" needs diff line indexes, got ${JSON.stringify(pick)}`)
       }
-      steps.push({ kind: 'mark', lines: pick })
+      actions.push({ kind: 'mark', lines: pick })
       state = runReducer(state, { type: 'mark', lines: pick })
     }
   }
   const unused = Object.keys(path).filter((id) => !used.has(id))
   if (unused.length) throw new Error(`Path picks decisions the run never reached: ${unused.join(', ')}`)
-  return { steps, result: gradeRun(state.stats, state.flags) }
+  return { actions, result: gradeRun(state.stats, state.flags) }
 }
 
-/** Every strong move: ends on the secret CTO grade. */
+/** Every strong choice: ends on the secret CTO grade. */
 const perfect: Path = {
   'estimate.decide': 'split',
   'review-weakened-test.find': [7],
