@@ -23,3 +23,7 @@ npm-debug.log*
 dist-ssr/
 *.local
 .vercel/
+
+# Playwright
+/test-results/
+/playwright-report/
