@@ -3,7 +3,7 @@ import { runReducer, initialState } from '../engine/reducer'
 import type { RunAction, RunState, Scene } from '../engine/types'
 import { buildChat } from './chatLog'
 
-const card = { title: 'Real incident', url: 'https://example.com/postmortem' }
+const card = { title: 'Real incident', url: 'https://example.com/postmortem', text: 'What happened.' }
 
 const estimate: Scene = {
   id: 'estimate',
@@ -114,6 +114,7 @@ describe('buildChat: agent review', () => {
           { change: 'context', text: '})' },
         ],
         plantedBugLines: [5, 6],
+        explanation: 'The planted bug.',
       },
       {
         kind: 'choice',

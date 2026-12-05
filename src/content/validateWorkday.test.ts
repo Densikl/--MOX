@@ -145,11 +145,11 @@ describe('validateWorkday', () => {
   })
 
   describe('true-story card and messages', () => {
-    it('needs a title, text and an https source link', () => {
-      const scene = plainScene('s', { trueStory: { title: '', url: 'http://example.com' } })
+    it('needs a title, non-blank text and an https source link', () => {
+      const scene = plainScene('s', { trueStory: { title: '', url: 'http://example.com', text: ' ' } })
       expect(validateWorkday([scene])).toEqual([
         'scene s: true-story card has no title',
-        'scene s: true-story card has no text',
+        'scene s: true-story card has blank text',
         'scene s: true-story card link http://example.com is not an https URL',
       ])
     })
@@ -177,7 +177,7 @@ describe('validateWorkday', () => {
       ])
     })
 
-    it('needs a diff of 8–15 lines starting with a file header, and an explanation', () => {
+    it('needs a diff of 8–15 lines starting with a file header, and a non-blank explanation', () => {
       const short = find().diff.slice(0, 4)
       expect(validateWorkday([reviewScene({ diff: short, plantedBugLines: [1] })])).toEqual([
         'scene review: review.find diff has 4 lines, expected 8–15',
@@ -185,7 +185,7 @@ describe('validateWorkday', () => {
       const headless = find().diff.map(({ file: _file, ...line }) => line)
       expect(validateWorkday([reviewScene({ diff: headless, explanation: '' })])).toEqual([
         'scene review: review.find diff does not start with a file header',
-        'scene review: review.find has no explanation',
+        'scene review: review.find has a blank explanation',
       ])
     })
 

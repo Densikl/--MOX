@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { currentDecision, currentScene, runReducer, initialState } from './reducer'
 import type { Choice, RunAction, RunState, Scene } from './types'
 
-const card = { title: 'Real incident', url: 'https://example.com/postmortem' }
+const card = { title: 'Real incident', url: 'https://example.com/postmortem', text: 'What happened.' }
 
 function plainScene(id: string, choices: Choice[], extra: Partial<Scene> = {}): Scene {
   return {
@@ -81,6 +81,7 @@ describe('runReducer: mark (spot-the-bug Find step)', () => {
         id: 'review.find',
         diff: Array.from({ length: 10 }, (_, i) => ({ change: 'add' as const, text: `line ${i}` })),
         plantedBugLines: [3, 4],
+        explanation: 'The planted bug.',
       },
       {
         kind: 'choice',

@@ -3,7 +3,7 @@ import { initialState, runReducer } from '../engine/reducer'
 import type { Choice, Flag, RunAction, RunState, Scene } from '../engine/types'
 import { endSummary } from './endSummary'
 
-const card = { title: 'Real incident', url: 'https://example.com/postmortem' }
+const card = { title: 'Real incident', url: 'https://example.com/postmortem', text: 'What happened.' }
 
 /** A one-decision scene. Stats start at 50/50/50, Energy 70, and each scene costs 1 Energy. */
 const scene = (id: string, choices: Choice[], recapTitle?: string): Scene => ({
