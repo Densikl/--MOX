@@ -23,45 +23,51 @@ Every `trueStory` was checked against its primary URL, not only against `researc
 | incident-config-outage | Cloudflare: duplicates → file doubled → limit → crash; DDoS suspected | Supported. The limit is **200 features**, not a byte size | Player line: "на лимите в 200 фич" |
 | postmortem | GitLab: "tired engineer"; 6 h lost; broken backups; YouTube | "Tired" isn't in the postmortem; the rest is supported | Dropped "уставший" |
 
-### Author decisions still open
+### Author decisions (2026-12-05)
 
-0. **Sign off the fact fixes above.** ADR 0006 says the author verifies facts, so these AI fixes still need your check. [ ] confirmed by author
+- **Fact fixes above: signed off by the author**, one by one. The Cloudflare line was approved after asking for more context.
+- **Scoring frozen** from now on: the edit pass is text-only. No deltas, flags, `plantedBugLines`, ids or diff lines change.
+- **Known cut: plot hole in `discount-in-prod`.** The merged PR's code is actually correct (`Math.round(99.9 * 0.85 * 100) / 100 === 84.92`), so "cat food for 1 ₽" doesn't follow from the diff. The AI proposed planting a real bug (`rate * 100` + `Math.max(1, …)`). **The author rejected it** because it changes `plantedBugLines`, which is scoring. What I'd improve next: make the morning diff produce the evening's 1 ₽.
 
-1. **Plot hole in `discount-in-prod`.** The merged PR's code is actually correct: `Math.round(99.9 * 0.85 * 100) / 100 === 84.92`. So weakening the test hides nothing, and "cat food for 1 rouble" doesn't follow from the diff. A player who reads code will notice. Proposed diff that makes the evening consequence true:
-   ```
-   -  return Math.round(price * (1 - rate));
-   +  const discounted = price * (1 - rate * 100); // rate в процентах
-   +  return Math.max(1, Math.round(discounted * 100) / 100);
-   ```
-   With `rate = 0.15` this always gives 1 ₽, the 84.92 test fails, and Шустрик weakens it to `> 0`. That needs `plantedBugLines` to include the `rate * 100` line and a new `explanation`, so it changes the puzzle. That's your call.
-2. **scope: the teammate line «с прошлого месяца нас в команде на двоих меньше»** was there to match the old HN source. It still works as colour but no longer points at the true story. Possible replacements (AI suggestions):
-   - «Напомню: выгрузка и так еле держится на легаси-биллинге 2017 года.» (ties back to the estimate scene)
-   - «PDF — это ещё один сервис, который будет падать по ночам. Мой.»
+### How the pass worked
 
-### Joke suggestions: AI (Claude), for the author to pick or rewrite
+The AI showed each scene in full (setup, every choice and reply), flagged weak lines with 2–3 alternatives, and suggested edits to the author's own lines when asked. The author answered yes / no / own wording per line. Lines marked **AI** below are AI suggestions the author picked; **author** means the author's own wording; **author + AI** means the author's line with an AI edit the author accepted.
 
-Only lines that read as flat or stilted are listed. The rest were left alone on purpose.
+### Rewrites (scene → before → after)
 
-- estimate / split → manager «Ок, жду вопросы до обеда. Почему так не делают все?» (sounds translated)
-  - «Ок, жду вопросы до обеда. Неожиданно взросло.»
-  - «Вопросы? Ко мне? Ладно, до обеда.»
-- review-weakened-test / fix-myself → manager «Успели! Ты герой, но выглядишь уставшим.»
-  - «Успели! А почему у тебя обед в календаре стоит на 16:40?»
-  - «Успели! Шустрик, кстати, уже записал это себе в достижения.»
-- review-weakened-test / send-back → manager «Ок… попрошу сдвинуть демо на 15 минут.»
-  - «Ок… Пойду рассказывать клиенту анекдоты 15 минут.»
-- quick-fix / pr → manager «20 минут вместо 5… Но клиент доволен, а релиз цел.»
-  - «20 минут вместо 5. Клиент доволен, релиз цел, я поседела только чуть-чуть.»
-  - «Это были самые длинные 5 минут в моей жизни. Но спасибо.»
-- incident-integer-overflow / agent «Похоже, база устала. Предлагаю перезапустить. Уверенность: 97%» — good as is; optional sharper take:
-  - «Похоже, база устала. Предлагаю дать ей выходной: перезапуск. Уверенность: 97% 🔄»
-- postmortem / skip → manager «Ок. Но если повторится, будем писать два.»
-  - «Ок. Запишу в бэклог: „написать постмортем“. Рядом с „починить бэклог“.»
+| Scene | Before | After | Who |
+|---|---|---|---|
+| estimate · choice | Сначала уточню требования и разобью на две задачи | Сначала нужно уточнить требования, а потом декомпозировать задачу | author + AI («а потом») |
+| estimate · Ольга | Ок, жду вопросы до обеда. Почему так не делают все? | Декомпозировать… Звучит долго. Ладно, жду вопросы до обеда. | AI idea, author changed «дорого» → «долго» |
+| weakened test · Ольга | Успели! Ты герой, но выглядишь уставшим. | Успели! А почему у тебя обед в календаре стоит на 16:40? | AI |
+| package · Ольга | …Глянешь? | …Глянешь? Клиент ждёт 🙏 | AI |
+| package · Миша | Его тоже не существует. Пока. | Его тоже не существует. Пока не существует… | author |
+| rm -rf · Шустрик (approve) | Не могу найти ваш домашний каталог. И свой тоже. Я подвёл вас… | Скрипт работает уже 40 секунд, а обещал 2. Это нормально? / Я подвёл вас… | AI |
+| rm -rf · Миша (sandbox) | Вот это правильно. Давай всем агентам так настроим. | Наконец-то. Давай и остальных так запрём. | AI |
+| quick fix · Ольга | 20 минут вместо 5… Но клиент доволен, а релиз цел. | 20 минут вместо 5. Клиент доволен, релиз цел, я поседела только чуть-чуть. | AI |
+| integer · Шустрик | Предлагаю перезапустить. | Предлагаю дать ей выходной: перезапуск. | AI |
+| integer · choice | id упёрся в предел int: перевести на bigint и проверить другие таблицы | Перевести на bigint и проверить другие таблицы | AI (stops the button giving away the diagnosis) |
+| integer · Миша | И ты нашёл `order_items.order_id`, тоже int… Красиво. | `order_items.order_id` тоже был int? Хорошо, что проверил: через неделю упало бы снова. | author flagged «И ты нашёл», AI wording |
+| scope · Миша | с прошлого месяца нас в команде на двоих меньше | выгрузка и так еле держится на легаси-биллинге 2017 года | AI (matches the new Joy Ebertz card) |
+| scope · choice | …иначе съедет демо. Выбирай | Демо в пятницу — да. PDF — в следующий спринт, иначе рискуем демо. Что важнее? | AI |
+| scope · Ольга | Честно. Беру демо, PDF ставлю в спринт. | Справедливо. Демо в пятницу, PDF в спринт. Гендиру так и передам. | AI |
+| consequence · Миша | Откатил бы так же. Разбор завтра, без поиска виноватых. | Согласен. Разбор полётов сделаем завтра, виноватых искать не будем. | author |
+| consequence · Шустрик | Я лишь предложил 🥺 | Я лишь предложил. Мержили вы 🥺 | AI |
+| night outage · Миша | Я incident commander. | Я на связи, беру командование. | AI |
+| night outage · Шустрик | Атака сразу прекратится! 🛡 | …Как и… впрочем, неважно, это детали 🛡 | author (AI idea, spelling fixed) |
+| night outage · Миша | Отличная находка. Откатываю файл. | Вот оно. Откатываю. А я полчаса смотрел на трафик… | author |
+| postmortem · Миша | Скажу сразу: искать виноватого — лучший способ, чтобы в следующий раз никто ничего не рассказал. | Поиск виноватого — лучший способ отучить всех рассказывать о проблемах. | author |
+| postmortem · choice | Без поиска виноватых, с исправлениями и сроками. Опубликовать для клиентов | Виноватых искать не будем. Расскажем про исправления и сроки, а потом опубликуем для клиентов | author + AI («а потом… для клиентов») |
+| postmortem · Ольга | Но если повторится, будем писать два. | Запишу в бэклог: «написать постмортем». Рядом с «починить бэклог». | AI |
+| package · card | Его скачали тысячи раз | За три месяца его скачали больше 15 000 раз | AI (number from the source) |
 
-### Author rewrites (fill in)
+Kept on purpose, after the author reviewed them: «Миша: НЕТ.», «Возможно. Откатил.», «Шустрик не нажимает кнопку Merge. Ты нажимаешь.», «В канале 200 человек.», all of Гендир's lines, and the 15-vs-40-minute demo delay.
 
-_Author: list the main joke and voice rewrites here (scene → before → after) for the you-vs-AI split._
+### Where the AI was wrong (for the worklog)
+
+- The DEN-10 draft had 4 true-story cards the sources didn't support: the `~` folder, the Replit shared DB, the Basecamp "quiet counter", and the HN scope story. They were caught by fetching each primary URL instead of trusting the research doc.
+- The AI's draft voices were flat in places: the manager praising like a translation, Миша narrating the player's own action back to them.
 
 ### Freeze
 
-- [ ] **Pending:** freeze `src/content/workday.ts` after the author's pass (deadline: midday, 2026-12-05).
+- [x] `src/content/workday.ts` text frozen after the author's pass, 2026-12-05 (behind the midday target).

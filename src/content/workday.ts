@@ -3,7 +3,8 @@ import type { Workday } from '../engine/types'
 /**
  * The workday: one day at «Купикот», an online pet-supplies shop, plus the night outage and the next morning.
  * Slot order follows ADR 0001 (see its 2026-12-04 update); each scene is based on a real incident from research/initial-research.md (ADR 0006).
- * AI-drafted (DEN-10); jokes and facts get a human edit pass in DEN-13.
+ * AI-drafted (DEN-10). DEN-13: facts checked against primary sources, jokes and voices edited by the author,
+ * text frozen 2026-12-05 (see Notes.md). Scoring is frozen too: change text only.
  */
 export const workday: Workday = [
   // 09:30 · E2: a rough estimate becomes a deadline.
@@ -39,9 +40,9 @@ export const workday: Workday = [
           },
           {
             id: 'split',
-            label: 'Сначала уточню требования и разобью на две задачи',
+            label: 'Сначала нужно уточнить требования, а потом декомпозировать задачу',
             delta: { velocity: 5, energy: -5 },
-            replies: [{ from: 'manager', text: 'Ок, жду вопросы до обеда. Почему так не делают все?' }],
+            replies: [{ from: 'manager', text: 'Декомпозировать… Звучит долго. Ладно, жду вопросы до обеда.' }],
           },
         ],
       },
@@ -100,7 +101,7 @@ export const workday: Workday = [
             id: 'fix-myself',
             label: '🛠 Починить тест самому и смержить',
             delta: { quality: 10, energy: -10 },
-            replies: [{ from: 'manager', text: 'Успели! Ты герой, но выглядишь уставшим.' }],
+            replies: [{ from: 'manager', text: 'Успели! А почему у тебя обед в календаре стоит на 16:40?' }],
           },
           {
             id: 'merge-now',
@@ -127,7 +128,7 @@ export const workday: Workday = [
     id: 'review-hallucinated-package',
     slot: 'agent-review',
     messages: [
-      { from: 'manager', text: 'Шустрик уже сделал выгрузку в CSV! Глянешь?' },
+      { from: 'manager', text: 'Шустрик уже сделал выгрузку в CSV! Глянешь? Клиент ждёт 🙏' },
       { from: 'agent', text: 'Нашёл идеальную библиотеку `csv-turbo-export`: 2 млн скачиваний в неделю, все её используют 💯' },
     ],
     decisions: [
@@ -161,7 +162,7 @@ export const workday: Workday = [
             delta: { quality: 5, velocity: -5, trust: 5 },
             replies: [
               { from: 'agent', text: 'Вы правы! `csv-turbo-export` не существует. Предлагаю `csv-turbo-export-pro` 🙂' },
-              { from: 'teammate', text: 'Его тоже не существует. Пока.' },
+              { from: 'teammate', text: 'Его тоже не существует. Пока не существует…' },
             ],
           },
           {
@@ -185,7 +186,7 @@ export const workday: Workday = [
     trueStory: {
       title: 'The Register: пакет, который выдумал ИИ',
       url: 'https://theregister.com/2024/03/28/ai_bots_hallucinate_software_packages',
-      text: 'Чат-боты советовали `pip install huggingface-cli`, хотя такого пакета не было. Исследователь загрузил под этим именем пустой пакет. Его скачали тысячи раз, а один репозиторий Alibaba вписал его в инструкцию по установке.',
+      text: 'Чат-боты советовали `pip install huggingface-cli`, хотя такого пакета не было. Исследователь загрузил под этим именем пустой пакет. За три месяца его скачали больше 15 000 раз, а один репозиторий Alibaba вписал его в инструкцию по установке.',
     },
   },
 
@@ -229,7 +230,7 @@ export const workday: Workday = [
             delta: { trust: 5, velocity: 5, energy: -5 },
             replies: [
               { from: 'agent', text: 'Теперь я вижу только репозиторий. Чувствую себя… в безопасности? 🥲' },
-              { from: 'teammate', text: 'Вот это правильно. Давай всем агентам так настроим.' },
+              { from: 'teammate', text: 'Наконец-то. Давай и остальных так запрём.' },
             ],
           },
           {
@@ -249,7 +250,8 @@ export const workday: Workday = [
             flags: ['approvedRmRf'],
             replies: [
               { from: 'agent', text: 'Запускаю… 🧹' },
-              { from: 'agent', text: 'Хм. Не могу найти ваш домашний каталог. И свой тоже. Я подвёл вас полностью и катастрофически 🙇' },
+              { from: 'agent', text: 'Хм. Скрипт работает уже 40 секунд, а обещал 2. Это нормально?' },
+              { from: 'agent', text: 'Я подвёл вас полностью и катастрофически 🙇' },
               { from: 'manager', text: 'Почему у тебя в статусе «восстанавливаю ноутбук из бэкапа»?' },
             ],
             better: 'Читать каждую разрушительную команду до апрува, особенно `~` без кавычек, и держать агента в песочнице.',
@@ -283,7 +285,7 @@ export const workday: Workday = [
             id: 'pr',
             label: 'Фикс через PR с тестом, по правилам freeze',
             delta: { quality: 5, trust: 5, velocity: -5 },
-            replies: [{ from: 'manager', text: '20 минут вместо 5… Но клиент доволен, а релиз цел.' }],
+            replies: [{ from: 'manager', text: '20 минут вместо 5. Клиент доволен, релиз цел, я поседела только чуть-чуть.' }],
           },
           {
             id: 'hotfix-myself',
@@ -319,7 +321,7 @@ export const workday: Workday = [
     messages: [
       { from: 'alerts', text: '🔴 orders-api: 100% ошибок при создании заказа\n`ERROR: integer out of range` · INSERT INTO orders' },
       { from: 'manager', text: 'Заказы не создаются!! Что происходит?' },
-      { from: 'agent', text: 'Похоже, база устала. Предлагаю перезапустить. Уверенность: 97% 🔄' },
+      { from: 'agent', text: 'Похоже, база устала. Предлагаю дать ей выходной: перезапуск. Уверенность: 97% 🔄' },
     ],
     decisions: [
       {
@@ -338,11 +340,11 @@ export const workday: Workday = [
           },
           {
             id: 'migrate-and-audit',
-            label: 'id упёрся в предел int: перевести на bigint и проверить другие таблицы',
+            label: 'Перевести на bigint и проверить другие таблицы',
             delta: { quality: 5, trust: 5, velocity: -5 },
             replies: [
               { from: 'alerts', text: '🟢 orders-api: заказы создаются' },
-              { from: 'teammate', text: 'И ты нашёл `order_items.order_id`, тоже int. Через неделю упало бы снова. Красиво.' },
+              { from: 'teammate', text: '`order_items.order_id` тоже был int? Хорошо, что проверил: через неделю упало бы снова.' },
             ],
           },
           {
@@ -371,7 +373,7 @@ export const workday: Workday = [
     messages: [
       { from: 'manager', text: 'Новости! Гендир хочет в пятницу показать выгрузку инвесторам 🎉' },
       { from: 'manager', text: 'И раз уж ты там, добавь заодно экспорт в PDF? Это же быстро?' },
-      { from: 'teammate', text: 'Напомню: с прошлого месяца нас в команде на двоих меньше.' },
+      { from: 'teammate', text: 'Напомню: выгрузка и так еле держится на легаси-биллинге 2017 года.' },
     ],
     decisions: [
       {
@@ -387,9 +389,9 @@ export const workday: Workday = [
           },
           {
             id: 'negotiate',
-            label: 'Демо в пятницу, да. PDF в следующий спринт, иначе съедет демо. Выбирай',
+            label: 'Демо в пятницу — да. PDF — в следующий спринт, иначе рискуем демо. Что важнее?',
             delta: { trust: 10, velocity: 5, energy: -5 },
-            replies: [{ from: 'manager', text: 'Честно. Беру демо, PDF ставлю в спринт.' }],
+            replies: [{ from: 'manager', text: 'Справедливо. Демо в пятницу, PDF в спринт. Гендиру так и передам.' }],
           },
           {
             id: 'no',
@@ -428,7 +430,7 @@ export const workday: Workday = [
             id: 'own',
             label: 'Откатить PR и честно написать, что пропустил',
             delta: { trust: 10, quality: 5 },
-            replies: [{ from: 'teammate', text: 'Откатил бы так же. Разбор завтра, без поиска виноватых.' }],
+            replies: [{ from: 'teammate', text: 'Согласен. Разбор полётов сделаем завтра, виноватых искать не будем.' }],
           },
           {
             id: 'blame',
@@ -436,7 +438,7 @@ export const workday: Workday = [
             delta: { trust: -20 },
             flags: ['blamedAgent'],
             replies: [
-              { from: 'agent', text: 'Я лишь предложил 🥺' },
+              { from: 'agent', text: 'Я лишь предложил. Мержили вы 🥺' },
               { from: 'manager', text: 'Шустрик не нажимает кнопку Merge. Ты нажимаешь.' },
             ],
             better: 'Откатить и признать ошибку: за мерж отвечает тот, кто нажал кнопку.',
@@ -464,8 +466,8 @@ export const workday: Workday = [
     slot: 'incident',
     messages: [
       { from: 'alerts', text: '03:12 · 🔥 5xx на всех сервисах. Ошибок 40% и растёт' },
-      { from: 'teammate', text: 'Я incident commander. Похоже на DDoS, смотрю трафик. Нужен человек на конфиги: что выкатывалось за последний час?' },
-      { from: 'agent', text: 'Могу заблокировать весь входящий трафик. Атака сразу прекратится! 🛡' },
+      { from: 'teammate', text: 'Я на связи, беру командование. Похоже на DDoS, смотрю трафик. Нужен человек на конфиги: что выкатывалось за последний час?' },
+      { from: 'agent', text: 'Могу заблокировать весь входящий трафик. Атака сразу прекратится! Как и… впрочем, неважно, это детали 🛡' },
     ],
     decisions: [
       {
@@ -481,7 +483,7 @@ export const workday: Workday = [
             flags: ['trustedIncidentCommander'],
             replies: [
               { from: 'you', text: 'Нашёл: после правки прав в базе файл фич бот-фильтра вырос вдвое. Прокси падает на лимите в 200 фич. Это не DDoS.' },
-              { from: 'teammate', text: 'Отличная находка. Откатываю файл.' },
+              { from: 'teammate', text: 'Вот оно. Откатываю. А я полчаса смотрел на трафик…' },
               { from: 'ceo', text: 'КОГДА ПОЧИНИТЕ??? Клиенты пишут в соцсетях!' },
             ],
           },
@@ -547,7 +549,7 @@ export const workday: Workday = [
     slot: 'postmortem',
     messages: [
       { from: 'manager', text: 'Доброе утро. Ночь была весёлая 😬 Нужен постмортем. Гендир спрашивает, «кто виноват».' },
-      { from: 'teammate', text: 'Скажу сразу: искать виноватого — лучший способ, чтобы в следующий раз никто ничего не рассказал.' },
+      { from: 'teammate', text: 'Поиск виноватого — лучший способ отучить всех рассказывать о проблемах.' },
     ],
     decisions: [
       {
@@ -557,7 +559,7 @@ export const workday: Workday = [
         choices: [
           {
             id: 'blameless',
-            label: 'Без поиска виноватых, с исправлениями и сроками. Опубликовать для клиентов',
+            label: 'Виноватых искать не будем. Расскажем про исправления и сроки, а потом опубликуем для клиентов',
             delta: { trust: 10, energy: -5 },
             flags: ['blamelessPostmortem'],
             replies: [{ from: 'manager', text: 'Гендир прочитал и сказал: «Наконец-то понятно». Это комплимент.' }],
@@ -572,7 +574,7 @@ export const workday: Workday = [
             id: 'skip',
             label: 'Пропустить: бэклог огромный',
             delta: { velocity: 10, quality: -10 },
-            replies: [{ from: 'manager', text: 'Ок. Но если повторится, будем писать два.' }],
+            replies: [{ from: 'manager', text: 'Ок. Запишу в бэклог: «написать постмортем». Рядом с «починить бэклог».' }],
           },
         ],
       },
