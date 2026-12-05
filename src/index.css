@@ -24,11 +24,23 @@
   box-sizing: border-box;
 }
 
+/* The app fills the viewport and scrolls inside; the page itself never scrolls or bounces (DEN-21). */
+html,
+body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 html,
 body,
 #root {
   margin: 0;
   height: 100%;
+}
+
+/* Its own formatting context, so the desktop .app margin stays inside instead of pushing body down. */
+#root {
+  display: flow-root;
 }
 
 button {
@@ -185,9 +197,17 @@ code {
 
 /* ---------- chat ---------- */
 
+/* Positioned, so absolute .sr-only text inside is clipped by the chat instead of stretching the page (DEN-21). */
+.chat,
+.end {
+  position: relative;
+}
+
 .chat {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 0.75rem 0.625rem 1rem;
 }
 
