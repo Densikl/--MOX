@@ -12,7 +12,7 @@ Date: 2026-12-03 · Status: Accepted
 
 ## Update 2026-12-04: names and scene drafts (DEN-10)
 - **Company:** «Купикот», an online pet-supplies shop. The player is on its checkout team (channel `# team-checkout`).
-- **Messenger:** «Пинг». **Cast:** Ольга (manager), Шустрик (the agent), Миша (senior teammate, incident commander at night), Алерты (alerts bot), Гендир (CEO).
+- **Messenger:** «Пипуп». **Cast:** Ольга (manager), Шустрик (the agent), Миша (senior teammate, incident commander at night), Алерты (alerts bot), Гендир (CEO).
 - **Workday** (`src/content/workday.ts`): estimate → 3 agent reviews (weakened test, hallucinated package, `rm -rf ~/`) → quick fix in prod during a code freeze → integer-overflow incident → scope creep → consequence scene (only after merging the weakened test) → config-file outage at 03:12 → post-mortem.
 - Only merging the weakened test sets `mergedBadPR`, because the consequence scene is about that PR. Merging the hallucinated package is punished in the moment: the teammate catches the postinstall script.
 - `src/content/validateWorkday.ts` checks the content; `src/content/workday.test.ts` also checks that a careful run reaches CTO and that approving `rm -rf ~/` caps it at Junior.

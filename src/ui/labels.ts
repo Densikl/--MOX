@@ -2,7 +2,7 @@ import { STATS } from '../engine/types'
 import type { Delta, DiffLine, Sender, SpotTheBugDecision, Stat } from '../engine/types'
 
 /** The made-up messenger (ADR 0005: no imitation of a real product). */
-export const MESSENGER_NAME = 'Пинг'
+export const MESSENGER_NAME = 'Пипуп'
 export const CHANNEL_NAME = '# team-checkout'
 
 /** "How this was made" links on the end screen. */
