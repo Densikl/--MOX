@@ -94,7 +94,7 @@ Weak and strong responses come from the source's own lessons and remediation, or
 - Strong: automated deploys with a version check on every host, removing dead code before reusing a flag, and a kill switch.
 - Source: [Doug Seven, "Knightmare"](https://dougseven.com/2014/04/17/knightmare-a-devops-cautionary-tale/) · [longer write-up](https://web.archive.org/web/20260315142701/https://www.henricodolfing.com/2019/06/project-failure-case-study-knight-capital.html) · [SEC order (PDF)](https://www.sec.gov/litigation/admin/2013/34-70694.pdf)
 
-**I10. Tired admin, wrong server (GitLab.com, 2017).** During a load and replication-lag incident, an engineer working late deleted a data directory on the primary database instead of the replica. About six hours of data were lost, and the backup mechanisms turned out not to be working.
+**I10. Late-night admin, wrong server (GitLab.com, 2017).** During a load and replication-lag incident, an engineer working late deleted a data directory on the primary database instead of the replica. About six hours of data were lost, and the backup mechanisms turned out not to be working.
 - Grade: Middle → Senior; the post-mortem itself is a Senior/Staff behaviour
 - Weak: runs destructive commands without checking which host they're on, and assumes backups work.
 - Strong: confirms the host before anything destructive, tests restores regularly, and writes a blameless public post-mortem. GitLab did that last part.
@@ -106,7 +106,7 @@ Weak and strong responses come from the source's own lessons and remediation, or
 - Strong: asks why the tool allowed it, and adds rate limits and minimum-capacity guards.
 - Source: [AWS S3 summary](https://aws.amazon.com/message/41926/) · [NPR](https://www.npr.org/sections/thetwo-way/2017/03/03/518322734/amazon-and-the-150-million-typo)
 
-**I12. A config file doubled in size (Cloudflare, 18 Nov 2025).** A database permissions change made a query return duplicate rows. The Bot Management "feature file" built from it doubled in size, went over a hard-coded limit in the proxy, and the proxy crashed. The team first suspected a DDoS attack.
+**I12. A config file doubled in size (Cloudflare, 18 Nov 2025).** A database permissions change made a query return duplicate rows. The Bot Management "feature file" built from it doubled in size, went over a hard-coded limit in the proxy (200 features), and the proxy crashed. The team first suspected a DDoS attack.
 - Grade: Senior → Staff
 - Weak: chases the attack theory too long, and trusts internally generated config without checks.
 - Strong: treats internal config like user input (size and shape checks), keeps a global kill switch, and rolls config out gradually.
@@ -186,7 +186,7 @@ Weak and strong responses come from the source's own lessons and remediation, or
 - Strong: runs the code, checks that every unfamiliar library or method exists in the docs, and saves the closest scrutiny for code that runs without errors.
 - Sources: [arXiv 2509.22202](https://arxiv.org/abs/2509.22202) · [Willison, Mar 2025](https://simonwillison.net/2025/Mar/2/hallucinations-in-code/)
 
-**A10. "Solved" fixes that weren't (SWE-bench study, ICSE 2026).** Researchers re-checked agent patches that SWE-bench Verified counted as correct. 7.8% of all patches passed the benchmark's checks while failing the developer-written test suite. 29.6% of passing patches behaved differently from the real fix. Taken together, the reported resolution rates were inflated by about 6.2 points.
+**A10. "Solved" fixes that weren't (SWE-bench study, ICSE 2026).** Researchers re-checked patches from three issue-solving tools that SWE-bench Verified counted as correct. 7.8% of all patches passed the benchmark's checks while failing the developer-written test suite. 29.6% of passing patches behaved differently from the real fix. Taken together, the reported resolution rates were inflated by about 6.2 points.
 - Grade: Middle → Senior
 - Weak: "Tests pass, the agent says it's fixed, merge."
 - Strong: reproduces the original bug, confirms it's gone, and runs the full suite rather than only the tests the agent picked. Compares behaviour on edge cases rather than trusting green checks.

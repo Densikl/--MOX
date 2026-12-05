@@ -46,7 +46,7 @@ The AI showed each scene in full (setup, every choice and reply), flagged weak l
 | rm -rf · Миша (sandbox) | Вот это правильно. Давай всем агентам так настроим. | Наконец-то. Давай и остальных так запрём. | AI |
 | quick fix · Ольга | 20 минут вместо 5… Но клиент доволен, а релиз цел. | 20 минут вместо 5. Клиент доволен, релиз цел, я поседела только чуть-чуть. | AI |
 | integer · Шустрик | Предлагаю перезапустить. | Предлагаю дать ей выходной: перезапуск. | AI |
-| integer · choice | id упёрся в предел int: перевести на bigint и проверить другие таблицы | Перевести на bigint и проверить другие таблицы | AI (stops the button giving away the diagnosis) |
+| integer · choice | id упёрся в предел int: перевести на bigint и проверить другие таблицы | Перевести на bigint и проверить другие таблицы | AI (stops the choice giving away the diagnosis) |
 | integer · Миша | И ты нашёл `order_items.order_id`, тоже int… Красиво. | `order_items.order_id` тоже был int? Хорошо, что проверил: через неделю упало бы снова. | author flagged «И ты нашёл», AI wording |
 | scope · Миша | с прошлого месяца нас в команде на двоих меньше | выгрузка и так еле держится на легаси-биллинге 2017 года | AI (matches the new Joy Ebertz card) |
 | scope · choice | …иначе съедет демо. Выбирай | Демо в пятницу — да. PDF — в следующий спринт, иначе рискуем демо. Что важнее? | AI |
@@ -71,3 +71,4 @@ Kept on purpose, after the author reviewed them: «Миша: НЕТ.», «Воз
 ### Freeze
 
 - [x] `src/content/workday.ts` text frozen after the author's pass, 2026-12-05 (behind the midday target).
+- The freeze covers the workday only. Side-channel text from DEN-22 (`src/content/sideChannels.ts`) was reviewed during /ship and accepted as is by the author, including Миша's tips DM.
