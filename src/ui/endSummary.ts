@@ -79,7 +79,7 @@ function recap(run: RunState): RecapItem[] {
       let better: string | null
       if (!entry.found) {
         picked = marked.length ? 'Отмечены не те строки' : 'Баг пропущен'
-        better = ['Найти баг до мержа.', decision.explanation].filter(Boolean).join(' ')
+        better = `Найти баг до мержа. ${decision.explanation}`
       } else if (extra) {
         // Extra lines cost Quality, so marking everything is never a strong choice (ADR 0005).
         picked = 'Баг найден, но отмечено лишнее'

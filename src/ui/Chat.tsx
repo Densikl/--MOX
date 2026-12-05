@@ -65,11 +65,9 @@ export function Chat({ items, firstNew, stagger, activeFindId, pendingMarks, onO
               <li key={item.key} className={`system ${cls}`} style={style}>
                 <aside className="card story" aria-label="Основано на реальных событиях">
                   <p className="card-kicker">Основано на реальных событиях</p>
-                  {item.card.text ? (
-                    <p>
-                      <RichText text={item.card.text} />
-                    </p>
-                  ) : null}
+                  <p>
+                    <RichText text={item.card.text} />
+                  </p>
                   <a href={item.card.url} target="_blank" rel="noopener noreferrer">
                     {item.card.title} ↗
                   </a>
@@ -153,11 +151,9 @@ function Reveal({ item }: { item: Extract<ChatItem, { kind: 'reveal' }> }) {
           </code>
         ))}
       </div>
-      {decision.explanation ? (
-        <p>
-          <RichText text={decision.explanation} />
-        </p>
-      ) : null}
+      <p>
+        <RichText text={decision.explanation} />
+      </p>
       <p className={quality >= 0 ? 'pos' : 'neg'}>Качество {signed(quality)}</p>
     </div>
   )

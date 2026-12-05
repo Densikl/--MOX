@@ -78,8 +78,8 @@ export interface SpotTheBugDecision {
   diff: DiffLine[]
   /** Indexes into `diff`. Marking any one of them counts as found. */
   plantedBugLines: number[]
-  /** What the planted bug does; shown when the bug is revealed at the end of the scene. */
-  explanation?: string
+  /** What the planted bug does; shown when the bug is revealed at the end of the scene, and in the end-screen recap when the player missed it. */
+  explanation: string
 }
 
 export type Decision = ChoiceDecision | SpotTheBugDecision
@@ -88,7 +88,7 @@ export interface TrueStoryCard {
   title: string
   url: string
   /** One or two sentences on what really happened. */
-  text?: string
+  text: string
 }
 
 export interface Scene {

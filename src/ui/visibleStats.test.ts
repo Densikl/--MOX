@@ -3,7 +3,7 @@ import { runReducer, initialState, START_STATS } from '../engine/reducer'
 import type { RunAction, RunState, Scene } from '../engine/types'
 import { visibleStats } from './visibleStats'
 
-const card = { title: 'Real incident', url: 'https://example.com/postmortem' }
+const card = { title: 'Real incident', url: 'https://example.com/postmortem', text: 'What happened.' }
 const play = (state: RunState, ...actions: RunAction[]) => actions.reduce(runReducer, state)
 
 const estimate: Scene = {
@@ -40,6 +40,7 @@ describe('visibleStats', () => {
           id: 'review.find',
           diff: Array.from({ length: 8 }, (_, i) => ({ change: 'add' as const, text: `line ${i}` })),
           plantedBugLines: [3],
+          explanation: 'The planted bug.',
         },
         { kind: 'choice', id: 'review.decide', choices: [{ id: 'merge', label: 'Merge', delta: { velocity: 10 } }] },
       ],

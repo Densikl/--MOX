@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { gradeDistribution } from './distribution'
 import type { Choice, Scene } from './types'
 
-const card = { title: 'Real incident', url: 'https://example.com/postmortem' }
+const card = { title: 'Real incident', url: 'https://example.com/postmortem', text: 'What happened.' }
 
 function plainScene(id: string, choices: Choice[], extra: Partial<Scene> = {}): Scene {
   return {
@@ -44,6 +44,7 @@ describe('gradeDistribution', () => {
           id: 'review.find',
           diff: ['a', 'bug', 'c', 'd', 'e'].map((text) => ({ change: 'add' as const, text })),
           plantedBugLines: [1],
+          explanation: 'The planted bug.',
         },
         {
           kind: 'choice',
