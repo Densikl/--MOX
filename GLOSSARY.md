@@ -22,5 +22,6 @@ Terms used in code, issues and docs. Use these words, not synonyms.
 | **Planted bug** | The one deliberate mistake in an agent's diff the player should find. May span several lines; marking any one of them counts as found. | |
 | **Consequence scene** | A conditional scene that appears only when a flag is set. | |
 | **True-story card** | Card shown at the end of a scene, linking the real incident the scene is based on. One per scene. | fact card |
+| **Side channel** | A read-only channel or DM in the desktop sidebar besides `# team-checkout` (e.g. `# incidents`, a DM with the manager). Flavour only: never changes stats, flags or the grade. | |
 | **Agent** | The single named, over-confident AI coding agent character. | bot, AI |
 | **Incident commander** | The senior teammate's role during the night outage. | |
