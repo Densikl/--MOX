@@ -33,12 +33,13 @@ Changes:
 - **Find: +8, −3 per extra marked line, never below a −15 miss** (was +8 / −2 / −6). The rule in ADR 0005 is unchanged; only the numbers are new.
 - **Every leadership choice has a cost:** rm -rf sandbox, negotiate scope, follow the commander and the blameless post-mortem each cost 5 Energy. Negotiate scope also gives Trust +10 (was +5), so it stays the strongest answer to scope creep.
 - **"5 minutes!" to the CEO is a trap:** Trust −15, no upside. This is not a new cap.
+- **Owning a merged bug beats hiding it:** in the consequence scene, "own it" no longer costs Energy (was −10), and the quiet hotfix costs 10 Energy (was free). Before, an otherwise careful run kept CTO with the quiet hotfix, while owning the mistake dropped it to Senior on Energy. Owning is a free choice on purpose: it repairs a mistake the player already paid for.
 - **Less Quality slack:** the blameless post-mortem no longer gives Quality. Splitting the task is now Velocity +5, Energy −5 (was Quality +5, Trust +5, Energy −5): clear scope makes the work faster. Migrate and audit is now Quality +5, Trust +5, Velocity −5 (was Quality +10, Energy −5).
 
 | | Junior | Middle | Senior | Staff | CTO |
 |---|---|---|---|---|---|
 | DEN-10 draft | 66.86% | 26.01% | 5.42% | 0.67% | 1.04% |
-| DEN-12 | 77.73% | 18.85% | 2.84% | 0.33% | 0.25% |
+| DEN-12 | 77.58% | 18.66% | 3.05% | 0.42% | 0.28% |
 
 Named paths:
 
@@ -51,5 +52,8 @@ Named paths:
 | Fast-but-sloppy mixed run | Middle, held back by Quality |
 | Disaster run | Junior |
 | rm -rf approved | Junior (capped) |
+| Merged bug, then owned it | CTO |
+| Merged bug, then blamed the agent | Senior (capped; stats are Staff) |
+| Merged bug, then quietly hotfixed | Senior, because Energy falls below the Staff gate |
 
 Known gap: lying to the CEO in an otherwise careful run still gives CTO, because Trust has slack (it ends at 85 instead of 100). The trap makes lying worse in every run, but the grade does not change.

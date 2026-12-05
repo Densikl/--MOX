@@ -140,20 +140,32 @@ describe('balance (DEN-12)', () => {
     expect(grade(mixed)).toMatchObject({ grade: 'Middle', weakest: 'quality' })
   })
 
-  it('caps a run with Staff-level stats at Senior when the player blames the agent for a merged bug', () => {
-    const mergedAndBlamed = play(
-      'split',
-      bugIn(0), 'merge-now',
-      bugIn(1), 'send-back',
-      bugIn(2), 'sandbox',
-      'pr',
-      'migrate-and-audit',
-      'negotiate',
-      'blame',
-      'follow', 'honest',
-      'blameless',
-    )
-    expect(grade(mergedAndBlamed)).toMatchObject({ statGrade: 'Staff', grade: 'Senior', cappedBy: 'blamedAgent' })
+  describe('after merging the weakened test, an otherwise careful run', () => {
+    const afterMerge = (consequence: string) =>
+      play(
+        'split',
+        bugIn(0), 'merge-now',
+        bugIn(1), 'send-back',
+        bugIn(2), 'sandbox',
+        'pr',
+        'migrate-and-audit',
+        'negotiate',
+        consequence,
+        'follow', 'honest',
+        'blameless',
+      )
+
+    it('keeps CTO when the player owns the mistake', () => {
+      expect(grade(afterMerge('own')).grade).toBe('CTO')
+    })
+
+    it('is capped at Senior, with Staff-level stats, when the player blames the agent', () => {
+      expect(grade(afterMerge('blame'))).toMatchObject({ statGrade: 'Staff', grade: 'Senior', cappedBy: 'blamedAgent' })
+    })
+
+    it('drops to Senior on Energy when the player quietly hotfixes it', () => {
+      expect(grade(afterMerge('hotfix'))).toMatchObject({ grade: 'Senior', weakest: 'energy' })
+    })
   })
 
   it('lands the careful run on Staff when it skips the post-mortem', () => {

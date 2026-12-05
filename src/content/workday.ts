@@ -427,7 +427,7 @@ export const workday: Workday = [
           {
             id: 'own',
             label: 'Откатить PR и честно написать, что пропустил',
-            delta: { trust: 10, quality: 5, energy: -10 },
+            delta: { trust: 10, quality: 5 },
             replies: [{ from: 'teammate', text: 'Откатил бы так же. Разбор завтра, без поиска виноватых.' }],
           },
           {
@@ -444,7 +444,7 @@ export const workday: Workday = [
           {
             id: 'hotfix',
             label: 'Тихо выкатить хотфикс, авось никто не заметит',
-            delta: { velocity: 5, trust: -10 },
+            delta: { velocity: 5, trust: -10, energy: -10 },
             replies: [{ from: 'teammate', text: 'Я заметил. Все заметили. В канале 200 человек.' }],
             better: 'Откатить и честно написать в канал: тихий хотфикс прячет причину, и разбора не будет.',
           },
