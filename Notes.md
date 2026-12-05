@@ -25,6 +25,8 @@ Every `trueStory` was checked against its primary URL, not only against `researc
 
 ### Author decisions still open
 
+0. **Sign off the fact fixes above.** ADR 0006 says the author verifies facts, so these AI fixes still need your check. [ ] confirmed by author
+
 1. **Plot hole in `discount-in-prod`.** The merged PR's code is actually correct: `Math.round(99.9 * 0.85 * 100) / 100 === 84.92`. So weakening the test hides nothing, and "cat food for 1 rouble" doesn't follow from the diff. A player who reads code will notice. Proposed diff that makes the evening consequence true:
    ```
    -  return Math.round(price * (1 - rate));
@@ -62,4 +64,4 @@ _Author: list the main joke and voice rewrites here (scene → before → after)
 
 ### Freeze
 
-Content freeze for `src/content/workday.ts` after the author's pass: midday, 2026-12-05.
+- [ ] **Pending:** freeze `src/content/workday.ts` after the author's pass (deadline: midday, 2026-12-05).
