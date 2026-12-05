@@ -1,6 +1,6 @@
 /* Colours keep at least 4.5:1 contrast for text on their backgrounds. */
 :root {
-  --accent: #4338ca;
+  --accent: #4338ca; /* also hard-coded in public/favicon.svg */
   --ink: #1f2330;
   --muted: #565c6b;
   --line: #e2e5ea;
