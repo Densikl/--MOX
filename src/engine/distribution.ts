@@ -21,7 +21,7 @@ export function typicalMarkSets(find: SpotTheBugDecision) {
   const harmless = everyLine.filter((i) => !find.plantedBugLines.includes(i))
   return {
     cleanFind: [bug],
-    findPlus2Harmless: [bug, ...harmless.slice(0, 2)],
+    findPlus2Extra: [bug, ...harmless.slice(0, 2)],
     everyLine,
     nothing: [] as number[],
   }

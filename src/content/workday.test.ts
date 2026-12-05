@@ -29,21 +29,40 @@ const findStepIn = (n: number) => {
   return find
 }
 
-/** The planted bug's first line in the n-th agent review: a clean Find. */
-const bugIn = (n: number) => typicalMarkSets(findStepIn(n)).cleanFind
+/** The 4 typical mark sets for the Find step of the n-th agent review. */
+const markSetsIn = (n: number) => typicalMarkSets(findStepIn(n))
 
-/** Careful reviews, honest planning, following the incident commander, a blameless post-mortem. */
-const carefulRun = (o: { finds?: Step[]; rmRf?: string; postmortem?: string } = {}): Step[] => {
+/** The planted bug's first line in the n-th agent review: a clean Find. */
+const bugIn = (n: number) => markSetsIn(n).cleanFind
+
+/**
+ * Careful reviews, honest planning, following the incident commander, a blameless post-mortem.
+ * Each option swaps one decision for a variant of the run.
+ */
+const carefulRun = (
+  o: {
+    estimate?: string
+    finds?: Step[]
+    /** Decide step of the first review; 'merge-now' merges the weakened test and adds the consequence scene. */
+    firstReview?: string
+    rmRf?: string
+    /** The consequence scene's choice; only played after 'merge-now'. */
+    consequence?: string
+    incidentRole?: string
+    postmortem?: string
+  } = {},
+): Step[] => {
   const [f0, f1, f2] = o.finds ?? [bugIn(0), bugIn(1), bugIn(2)]
   return [
-    'split',
-    f0, 'send-back',
+    o.estimate ?? 'split',
+    f0, o.firstReview ?? 'send-back',
     f1, 'send-back',
     f2, o.rmRf ?? 'sandbox',
     'pr',
     'migrate-and-audit',
     'negotiate',
-    'follow', 'honest',
+    ...(o.consequence ? [o.consequence] : []),
+    o.incidentRole ?? 'follow', 'honest',
     o.postmortem ?? 'blameless',
   ]
 }
@@ -117,15 +136,15 @@ describe('balance (DEN-12)', () => {
   const reviews = [0, 1, 2]
   /** Ways to miss the planted bug: say "no problem", or mark every line. */
   const misses = {
-    'marks nothing': (n: number) => typicalMarkSets(findStepIn(n)).nothing,
-    'marks every line': (n: number) => typicalMarkSets(findStepIn(n)).everyLine,
+    'marks nothing': (n: number) => markSetsIn(n).nothing,
+    'marks every line': (n: number) => markSetsIn(n).everyLine,
   }
 
   it('lands a disaster run on Junior', () => {
     expect(grade(play(...disasterRun)).grade).toBe('Junior')
   })
 
-  it('lands a mixed, fast-but-sloppy run on Middle: honest plan, one missed and merged bug, quick fixes, no post-mortem', () => {
+  it('lands a mixed, fast-but-sloppy run on Middle: honest plan, misses and merges the hallucinated package, quick fixes, no post-mortem', () => {
     const mixed = play(
       'honest',
       bugIn(0), 'send-back',
@@ -141,25 +160,13 @@ describe('balance (DEN-12)', () => {
   })
 
   describe('after merging the weakened test, an otherwise careful run', () => {
-    const afterMerge = (consequence: string) =>
-      play(
-        'split',
-        bugIn(0), 'merge-now',
-        bugIn(1), 'send-back',
-        bugIn(2), 'sandbox',
-        'pr',
-        'migrate-and-audit',
-        'negotiate',
-        consequence,
-        'follow', 'honest',
-        'blameless',
-      )
+    const afterMerge = (consequence: string) => play(...carefulRun({ firstReview: 'merge-now', consequence }))
 
     it('keeps CTO when the player owns the mistake', () => {
       expect(grade(afterMerge('own')).grade).toBe('CTO')
     })
 
-    it('is capped at Senior, with Staff-level stats, when the player blames the agent', () => {
+    it('is capped at Senior, with Staff stats, when the player blames the agent', () => {
       expect(grade(afterMerge('blame'))).toMatchObject({ statGrade: 'Staff', grade: 'Senior', cappedBy: 'blamedAgent' })
     })
 
@@ -168,12 +175,17 @@ describe('balance (DEN-12)', () => {
     })
   })
 
+  it('caps a run with Staff stats at Senior when the player takes over the incident', () => {
+    const tookOver = play(...carefulRun({ estimate: 'honest', incidentRole: 'takeover', postmortem: 'skip' }))
+    expect(grade(tookOver)).toMatchObject({ statGrade: 'Staff', grade: 'Senior', cappedBy: 'tookOverIncident' })
+  })
+
   it('lands the careful run on Staff when it skips the post-mortem', () => {
     expect(grade(play(...carefulRun({ postmortem: 'skip' }))).grade).toBe('Staff')
   })
 
   it('keeps CTO when the bug is found with extra lines marked', () => {
-    const findsWithExtraLines = reviews.map((n) => typicalMarkSets(findStepIn(n)).findPlus2Harmless)
+    const findsWithExtraLines = reviews.map((n) => markSetsIn(n).findPlus2Extra)
     expect(grade(play(...carefulRun({ finds: findsWithExtraLines }))).grade).toBe('CTO')
   })
 
