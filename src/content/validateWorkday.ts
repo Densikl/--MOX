@@ -65,13 +65,13 @@ function validateSpotTheBug(decision: SpotTheBugDecision, report: Report) {
     if (!diff[line]) report(`${id} planted bug line ${line} is outside the diff`)
     else if (diff[line].change === 'context') report(`${id} planted bug line ${line} is a context line, not a change`)
   }
-  if (!decision.explanation.trim()) report(`${id} has a blank explanation`)
+  if (!decision.explanation.trim()) report(`${id} has no explanation`)
 }
 
 function validateTrueStory(card: TrueStoryCard, report: Report) {
   if (!card.title.trim()) report('true-story card has no title')
   checkPlainText(card.title, 'true-story card title', report)
-  if (!card.text.trim()) report('true-story card has blank text')
+  if (!card.text.trim()) report('true-story card has no text')
   if (!isHttpsUrl(card.url)) report(`true-story card link ${card.url} is not an https URL`)
 }
 

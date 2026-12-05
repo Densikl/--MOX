@@ -78,7 +78,7 @@ export interface SpotTheBugDecision {
   diff: DiffLine[]
   /** Indexes into `diff`. Marking any one of them counts as found. */
   plantedBugLines: number[]
-  /** What the planted bug does; shown when the bug is revealed at the end of the scene. */
+  /** What the planted bug does; shown when the bug is revealed at the end of the scene, and in the end-screen recap when the player missed it. */
   explanation: string
 }
 
