@@ -19,3 +19,8 @@ The review layout and the two-step flow were chosen with a throwaway phone proto
 
 ## Update 2026-12-05 (DEN-12)
 An extra marked line now costs 3 Quality and a miss costs 15 (values in ADR 0004). Marking everything still scores no better than a miss. Two missed bugs now cost a careful player the Staff grade.
+
+## Update 2026-12-05 (DEN-22)
+- The desktop channel list is no longer decorative. Every channel and DM opens its own read-only **side channel**: `# incidents`, `# offtop`, `# releases`, and DMs with the manager, the teammate and the agent.
+- The run continues only in `# team-checkout`. Side channels show a read-only bar with a link back instead of reply buttons. Phones keep the single-channel layout.
+- Side content is static data in `src/content/sideChannels.ts`, apart from the workday, so it never changes stats, flags or the grade. **Live messages** appear when the run reaches a scene, before the player decides there. So they never depend on a choice or hint at its answer. `src/content/validateSideChannels.ts` checks the content.

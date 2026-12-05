@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
-import type { Sender, SpotTheBugDecision } from '../engine/types'
+import type { Author, SideMessage } from '../content/sideTypes'
+import type { SpotTheBugDecision } from '../engine/types'
 import type { ChatItem } from './chatLog'
 import { DiffView } from './DiffView'
 import { DIFF_SIGN, plural, prTitle, SENDERS, signed } from './labels'
@@ -80,7 +81,22 @@ export function Chat({ items, firstNew, stagger, activeFindId, pendingMarks, onO
   )
 }
 
-function Bubble({ from, wide, children }: { from: Sender; wide?: boolean; children: ReactNode }) {
+/** A read-only side channel or DM from the desktop sidebar (DEN-22): plain messages, no attachments. */
+export function SideChat({ messages }: { messages: readonly SideMessage[] }) {
+  return (
+    <ol className="chat-list">
+      {messages.map((m, i) => (
+        <li key={i}>
+          <Bubble from={m.from}>
+            <RichText text={m.text} />
+          </Bubble>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+function Bubble({ from, wide, children }: { from: Author; wide?: boolean; children: ReactNode }) {
   const sender = SENDERS[from]
   const mine = from === 'you'
   return (
