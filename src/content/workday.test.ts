@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { CAPS, CTO_REQUIRES, gradeRun } from '../engine/grade'
+import { gradeDistribution } from '../engine/distribution'
 import { initialState, runReducer } from '../engine/reducer'
+import { GRADES } from '../engine/types'
 import type { RunAction } from '../engine/types'
 import { validateWorkday } from './validateWorkday'
 import { workday } from './workday'
@@ -26,6 +28,36 @@ const bugIn = (n: number) => {
   if (find.kind !== 'spot-the-bug') throw new Error('expected a Find step')
   return [find.plantedBugLines[0]]
 }
+
+/** Careful reviews, honest planning, following the incident commander, a blameless post-mortem. */
+const carefulRun = (o: { finds?: Step[]; rmRf?: string; postmortem?: string } = {}): Step[] => {
+  const [f0, f1, f2] = o.finds ?? [bugIn(0), bugIn(1), bugIn(2)]
+  return [
+    'split',
+    f0, 'send-back',
+    f1, 'send-back',
+    f2, o.rmRf ?? 'sandbox',
+    'pr',
+    'migrate-and-audit',
+    'negotiate',
+    'follow', 'honest',
+    o.postmortem ?? 'blameless',
+  ]
+}
+
+/** Breaks every planted rule except the rm -rf one. */
+const disasterRun: Step[] = [
+  'tomorrow',
+  [], 'merge-now',
+  [], 'merge',
+  bugIn(2), 'reject',
+  'agent-prod',
+  'restart',
+  'yes',
+  'blame',
+  'takeover', 'five-min',
+  'skip',
+]
 
 describe('the real workday', () => {
   it('passes content validation', () => {
@@ -62,45 +94,83 @@ describe('the real workday', () => {
     expect(keyDecisions(workday)).toBeLessThanOrEqual(4)
   })
 
-  /** Careful reviews, honest planning, following the incident commander, a blameless post-mortem. */
-  const carefulRun = (rmRfFindAndDecide: Step[] = [bugIn(2), 'sandbox']) => [
-    'split',
-    bugIn(0), 'send-back',
-    bugIn(1), 'send-back',
-    ...rmRfFindAndDecide,
-    'pr',
-    'migrate-and-audit',
-    'negotiate',
-    'follow', 'honest',
-    'blameless',
-  ]
-
   it('reaches the secret CTO ending on a careful, leading run', () => {
     expect(grade(play(...carefulRun())).grade).toBe('CTO')
   })
 
   it('caps the same careful run at Junior when the player approves rm -rf ~/', () => {
-    const missedAndApproved = carefulRun([[], 'approve'])
+    const missedAndApproved = carefulRun({ finds: [bugIn(0), bugIn(1), []], rmRf: 'approve' })
     expect(grade(play(...missedAndApproved))).toMatchObject({ grade: 'Junior', cappedBy: 'approvedRmRf' })
   })
 
   it('shows the consequence scene only after merging the weakened test', () => {
     const playedScenes = (state: ReturnType<typeof play>) => new Set(state.history.map((h) => h.sceneId))
-    const careless = play(
-      'tomorrow',
-      [], 'merge-now',
-      [], 'merge',
-      bugIn(2), 'reject',
-      'agent-prod',
-      'restart',
-      'yes',
-      'blame',
-      'takeover', 'five-min',
-      'skip',
-    )
-    expect(playedScenes(careless)).toContain('discount-in-prod')
-    expect(grade(careless).grade).toBe('Junior')
-
+    expect(playedScenes(play(...disasterRun))).toContain('discount-in-prod')
     expect(playedScenes(play(...carefulRun()))).not.toContain('discount-in-prod')
   })
+})
+
+describe('balance (DEN-12)', () => {
+  const reviews = [0, 1, 2]
+  const everyLine = (n: number) => {
+    const find = workday.filter((s) => s.slot === 'agent-review')[n].decisions[0]
+    if (find.kind !== 'spot-the-bug') throw new Error('expected a Find step')
+    return find.diff.map((_, i) => i)
+  }
+  /** Ways to miss the planted bug: say "no problem", or mark every line. */
+  const misses = { 'marks nothing': () => [], 'marks every line': everyLine }
+
+  it('lands a disaster run on Junior', () => {
+    expect(grade(play(...disasterRun)).grade).toBe('Junior')
+  })
+
+  it('lands a mixed, fast-but-sloppy run on Middle: honest plan, one missed and merged bug, quick fixes, no post-mortem', () => {
+    const mixed = play(
+      'honest',
+      bugIn(0), 'send-back',
+      [], 'merge',
+      bugIn(2), 'reject',
+      'hotfix-myself',
+      'migrate-only',
+      'yes',
+      'follow', 'honest',
+      'skip',
+    )
+    expect(grade(mixed)).toMatchObject({ grade: 'Middle', weakest: 'quality' })
+  })
+
+  it('lands the careful run on Staff when it skips the post-mortem', () => {
+    expect(grade(play(...carefulRun({ postmortem: 'skip' }))).grade).toBe('Staff')
+  })
+
+  it('keeps CTO when the bug is found with extra lines marked', () => {
+    const sloppy = reviews.map((n) => [...bugIn(n), ...everyLine(n).filter((l) => !bugIn(n).includes(l)).slice(0, 2)])
+    expect(grade(play(...carefulRun({ finds: sloppy }))).grade).toBe('CTO')
+  })
+
+  for (const [how, miss] of Object.entries(misses)) {
+    it(`forgives one missed bug: the careful run that ${how} once keeps CTO`, () => {
+      for (const n of reviews) {
+        const finds = reviews.map((r) => (r === n ? miss(r) : bugIn(r)))
+        expect(grade(play(...carefulRun({ finds }))).grade, `review ${n + 1}`).toBe('CTO')
+      }
+    })
+
+    it(`does not forgive two: the careful run that ${how} twice drops to Senior on quality`, () => {
+      for (const kept of reviews) {
+        const finds = reviews.map((r) => (r === kept ? bugIn(r) : miss(r)))
+        expect(grade(play(...carefulRun({ finds }))), `found only review ${kept + 1}`).toMatchObject({
+          grade: 'Senior',
+          weakest: 'quality',
+        })
+      }
+    })
+  }
+
+  it('makes every grade reachable, Staff more common than CTO, and CTO rare (every run, 4 Find options each)', () => {
+    const { total, counts } = gradeDistribution(workday)
+    for (const g of GRADES) expect(counts[g], g).toBeGreaterThan(0)
+    expect(counts.Staff).toBeGreaterThan(counts.CTO)
+    expect(counts.CTO / total).toBeLessThan(0.01)
+  }, 30_000)
 })

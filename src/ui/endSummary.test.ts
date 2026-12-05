@@ -19,12 +19,12 @@ const play = (scenes: Scene[], ...actions: RunAction[]): RunState =>
 const choose = (choiceId: string): RunAction => ({ type: 'choose', choiceId })
 
 /** Choosing 'shine' lifts the run to Staff-level stats: 70/70/70/69. */
-const great = scene('great', [{ id: 'shine', label: 'Shine', delta: { quality: 20, velocity: 20, trust: 20 } }])
+const great = scene('great', [{ id: 'shine', label: 'Shine', delta: { quality: 20, velocity: 20, trust: 20, energy: -15 } }])
 
 describe('endSummary: grade and reason', () => {
   it('names the weak stat that held the grade back', () => {
     // 80/80/80/29: average 67 is Staff-level, but Energy 29 misses the Senior gate (40).
-    const run = play([scene('crunch', [{ id: 'all-nighter', label: 'Work all night', delta: { quality: 30, velocity: 30, trust: 30, energy: -40 } }])], choose('all-nighter'))
+    const run = play([scene('crunch', [{ id: 'all-nighter', label: 'Work all night', delta: { quality: 30, velocity: 30, trust: 30, energy: -55 } }])], choose('all-nighter'))
     const end = endSummary(run)
     expect(end.grade).toBe('Middle')
     expect(end.verdict).not.toBe('')
@@ -33,7 +33,7 @@ describe('endSummary: grade and reason', () => {
 
   it('names the average when that is what fell short', () => {
     // 50/50/50/24: average 44, below Middle's 48.
-    const run = play([scene('burnout', [{ id: 'grind', label: 'Grind', delta: { energy: -45 } }])], choose('grind'))
+    const run = play([scene('burnout', [{ id: 'grind', label: 'Grind', delta: { energy: -60 } }])], choose('grind'))
     const end = endSummary(run)
     expect(end.grade).toBe('Junior')
     expect(end.reason).toBe('До Middle не хватило среднего по статам: 44, а нужно 48.')

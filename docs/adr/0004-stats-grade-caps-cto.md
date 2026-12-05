@@ -22,3 +22,34 @@ Settled with the grade-model prototype and implemented in `src/engine/grade.ts`:
 ### Changed during DEN-8
 - **No Staff requirement.** The prototype first made trusting the incident commander a requirement for Staff (else Senior). Playing every run showed Staff (0.39%) rarer than the secret CTO ending (0.84%). Instead, taking over the incident is a cap at Senior and trusting the commander is a CTO flag. Staff is now 0.91%, CTO unchanged. Muting the pager has no cap; its −20 Trust is the cost.
 - **No burnout cap.** Energy at 0 never lowered a grade in any run: the weakest-stat gate already gives Junior. The cap and the `burnedOut` flag were removed. This replaces "Energy at 0 = burned out, also a cap" above.
+
+## Update 2026-12-05: balance pass (DEN-12)
+The DEN-10 content made CTO (1.04%) more common than Staff (0.67%). The careful run also ended at Quality 100 and Trust 100, so only Velocity and Energy decided its grade. Missing all three planted bugs still gave CTO. Lying to the CEO ("5 minutes!") helped the careful run, because its Velocity +5 went to a binding stat.
+
+`gradeDistribution` (`src/engine/distribution.ts`) now plays every run, with 4 Find options per review as in the prototype: a clean find, the bug plus 2 extra lines, every line, nothing. That is 6,298,560 runs. `src/content/workday.test.ts` checks the distribution and the named paths in CI.
+
+Changes:
+- **Start Energy 85** (was 70). This replaces the prototype's "go home" refill (+15), which the drafted workday no longer has.
+- **Find: +8, −3 per extra marked line, never below a −15 miss** (was +8 / −2 / −6). The rule in ADR 0005 is unchanged; only the numbers are new.
+- **Every leadership choice has a cost:** rm -rf sandbox, negotiate scope, follow the commander and the blameless post-mortem each cost 5 Energy.
+- **"5 minutes!" to the CEO is a trap:** Trust −15, no upside. This is not a new cap.
+- **Less Quality slack:** splitting the task and the blameless post-mortem no longer give Quality. Migrate and audit is now Quality +5, Trust +5, Velocity −5.
+
+| | Junior | Middle | Senior | Staff | CTO |
+|---|---|---|---|---|---|
+| DEN-10 draft | 66.86% | 26.01% | 5.42% | 0.67% | 1.04% |
+| DEN-12 | 77.73% | 18.85% | 2.84% | 0.33% | 0.25% |
+
+Named paths:
+
+| Path | Grade |
+|---|---|
+| Careful run | CTO |
+| Careful run, one bug missed | CTO (one miss is forgiven) |
+| Careful run, two bugs missed | Senior, because Quality falls below the Staff gate |
+| Careful run without a post-mortem | Staff |
+| Fast-but-sloppy mixed run | Middle, held back by Quality |
+| Disaster run | Junior |
+| rm -rf approved | Junior (capped) |
+
+Known gap: lying to the CEO in an otherwise careful run still gives CTO, because Trust has slack (it ends at 85 instead of 100). The trap makes lying worse in every run, but the grade does not change.

@@ -16,3 +16,6 @@ Date: 2026-12-03 · Status: Accepted
 Chat is the most natural mobile pattern and suits the "funny voices" tone. Tapping the planted line is the memorable moment.
 
 The review layout and the two-step flow were chosen with a throwaway phone prototype (DEN-6; branch `prototype/den-6-messenger-spot-the-bug`). In it, marking lines and choosing merge/request changes/reject with one button was confusing, and marking every line was nearly the best move.
+
+## Update 2026-12-05 (DEN-12)
+An extra marked line now costs 3 Quality and a miss costs 15 (values in ADR 0004). Marking everything still floors at the miss penalty. Two missed bugs now cost a careful player the Staff grade.

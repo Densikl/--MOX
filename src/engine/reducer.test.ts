@@ -27,7 +27,7 @@ describe('runReducer: choose', () => {
       ]),
     ]
     const state = play(initialState(workday), { type: 'choose', choiceId: 'honest' })
-    expect(state.stats).toEqual({ quality: 55, velocity: 45, trust: 55, energy: 69 })
+    expect(state.stats).toEqual({ quality: 55, velocity: 45, trust: 55, energy: 84 })
   })
 
   it('keeps every stat within 0..100', () => {
@@ -95,25 +95,25 @@ describe('runReducer: mark (spot-the-bug Find step)', () => {
   it.each([
     ['exactly one planted line', [4], 58],
     ['every planted line', [3, 4], 58],
-    ['the bug plus 2 harmless lines', [1, 4, 7], 54],
-    ['the bug plus 5 harmless lines', [0, 1, 2, 3, 5, 6], 48],
-    ['every line: floored at the miss penalty', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], 44],
-    ['nothing ("no problem")', [], 44],
-    ['only harmless lines', [0, 1], 44],
+    ['the bug plus 2 harmless lines', [1, 4, 7], 52],
+    ['the bug plus 5 harmless lines', [0, 1, 2, 3, 5, 6], 43],
+    ['every line: floored at the miss penalty', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], 35],
+    ['nothing ("no problem")', [], 35],
+    ['only harmless lines', [0, 1], 35],
   ])('marking %s gives Quality %i', (_, lines, quality) => {
     expect(find(lines).stats.quality).toBe(quality)
   })
 
   it('changes only Quality, records the result, and moves on to the Decide step', () => {
     const state = find([4])
-    expect(state.stats).toEqual({ quality: 58, velocity: 50, trust: 50, energy: 70 })
+    expect(state.stats).toEqual({ quality: 58, velocity: 50, trust: 50, energy: 85 })
     expect(state.history[0]).toMatchObject({ decisionId: 'review.find', marked: [4], found: true })
     expect(currentDecision(state)?.id).toBe('review.decide')
   })
 
   it('drains Energy once for the whole review scene', () => {
     const state = play(find([4]), { type: 'choose', choiceId: 'merge' })
-    expect(state.stats).toEqual({ quality: 58, velocity: 60, trust: 50, energy: 69 })
+    expect(state.stats).toEqual({ quality: 58, velocity: 60, trust: 50, energy: 84 })
     expect(state.flags).toEqual({ mergedBadPR: true })
   })
 
