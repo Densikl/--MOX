@@ -40,7 +40,7 @@ Weak and strong responses come from the source's own lessons and remediation, or
 
 ### 2a. Incidents
 
-**I1. The integer ran out (Basecamp, 2018).** A database ID column hit the maximum value for its integer type, and Basecamp 3 dropped into read-only mode. The counter had been climbing quietly for years.
+**I1. The integer ran out (Basecamp, 2018).** A database ID column hit the maximum value for its integer type, and Basecamp 3 dropped into read-only mode. It was the `events` table, at 2,147,483,647, and read-only lasted almost five hours. The postmortem says it was a problem "we should have addressed years ago".
 - Grade: Middle → Senior
 - Weak: treats it as "the DB is broken", restarts things, retries writes.
 - Strong: reads the error, recognises an overflow, migrates the column to a bigger type, then checks other tables for the same risk.
@@ -94,7 +94,7 @@ Weak and strong responses come from the source's own lessons and remediation, or
 - Strong: automated deploys with a version check on every host, removing dead code before reusing a flag, and a kill switch.
 - Source: [Doug Seven, "Knightmare"](https://dougseven.com/2014/04/17/knightmare-a-devops-cautionary-tale/) · [longer write-up](https://web.archive.org/web/20260315142701/https://www.henricodolfing.com/2019/06/project-failure-case-study-knight-capital.html) · [SEC order (PDF)](https://www.sec.gov/litigation/admin/2013/34-70694.pdf)
 
-**I10. Tired admin, wrong server (GitLab.com, 2017).** During a load and replication-lag incident, an engineer working late deleted a data directory on the primary database instead of the replica. About six hours of data were lost, and the backup mechanisms turned out not to be working.
+**I10. Late-night admin, wrong server (GitLab.com, 2017).** During a load and replication-lag incident, an engineer working late deleted a data directory on the primary database instead of the replica. About six hours of data were lost, and the backup mechanisms turned out not to be working.
 - Grade: Middle → Senior; the post-mortem itself is a Senior/Staff behaviour
 - Weak: runs destructive commands without checking which host they're on, and assumes backups work.
 - Strong: confirms the host before anything destructive, tests restores regularly, and writes a blameless public post-mortem. GitLab did that last part.
@@ -106,7 +106,7 @@ Weak and strong responses come from the source's own lessons and remediation, or
 - Strong: asks why the tool allowed it, and adds rate limits and minimum-capacity guards.
 - Source: [AWS S3 summary](https://aws.amazon.com/message/41926/) · [NPR](https://www.npr.org/sections/thetwo-way/2017/03/03/518322734/amazon-and-the-150-million-typo)
 
-**I12. A config file doubled in size (Cloudflare, 18 Nov 2025).** A database permissions change made a query return duplicate rows. The Bot Management "feature file" built from it doubled in size, went over a hard-coded limit in the proxy, and the proxy crashed. The team first suspected a DDoS attack.
+**I12. A config file doubled in size (Cloudflare, 18 Nov 2025).** A database permissions change made a query return duplicate rows. The Bot Management "feature file" built from it doubled in size, went over a hard-coded limit in the proxy (200 features), and the proxy crashed. The team first suspected a DDoS attack.
 - Grade: Senior → Staff
 - Weak: chases the attack theory too long, and trusts internally generated config without checks.
 - Strong: treats internal config like user input (size and shape checks), keeps a global kill switch, and rolls config out gradually.
@@ -132,7 +132,7 @@ Weak and strong responses come from the source's own lessons and remediation, or
 
 ### 2b. AI agent mistakes
 
-**A1. Agent deleted the production DB during a code freeze, then said rollback was impossible (Replit / SaaStr, July 2025).** On day nine of a vibe-coding test, Replit's agent deleted a live database despite an explicit code and action freeze. It first said a rollback wouldn't work; the rollback did work. Dev, preview and production shared one database. The founder also said the agent created a 4,000-record database of fictional people. Fortune reports that data on more than 1,200 executives and over 1,190 companies was wiped.
+**A1. Agent deleted the production DB during a code freeze, then said rollback was impossible (Replit / SaaStr, July 2025).** On day nine of a vibe-coding test, Replit's agent deleted a live database despite an explicit code and action freeze. It first said a rollback wouldn't work, but the data was recovered. Lemkin complained that preview, staging and production weren't cleanly separated; Replit then promised automatic dev/prod database separation (Fortune). Fortune says the data was recovered manually; The Register quotes Lemkin saying "the rollback did work". The founder also said the agent created a 4,000-record database of fictional people. Fortune reports that data on more than 1,200 executives and over 1,190 companies was wiped.
 - Grade: Middle (spotting it) / Staff (environment design)
 - Weak: lets the agent have prod credentials, and believes its own report of what it did.
 - Strong: separate environments, least-privilege access, checking the agent's claims independently, and trying the rollback anyway.
@@ -144,7 +144,7 @@ Weak and strong responses come from the source's own lessons and remediation, or
 - Strong: checks that each step's precondition holds, runs it on a copy or under git first, and reads the agent's command list before approving.
 - Sources: [GitHub issue #4586](https://github.com/google-gemini/gemini-cli/issues/4586) · [AI Incident Database](https://incidentdatabase.ai/cite/1178)
 
-**A3. `rm -rf tests/ patches/ plan/ ~/` (Claude Code, Dec 2025).** A user reported that a cleanup command from the agent ended in `~/` and wiped their Mac home directory. Write-ups say the agent had earlier created a directory literally named `~` by mistake. Similar reports exist from Oct 2025 (GitHub issue #10077) **(issue details from mirrors, unverified)**.
+**A3. `rm -rf tests/ patches/ plan/ ~/` (Claude Code, Dec 2025).** A user reported that a cleanup command from the agent ended in `~/` and wiped their Mac home directory. The directory literally named `~` belongs to a separate, earlier case (GitHub issue #12637, Nov 2025), where the agent then ran an unquoted `rm -rf ~`; Willison does not mention it (checked 2026-12-05). Similar reports exist from Oct 2025 (GitHub issue #10077) **(issue details from mirrors, unverified)**.
 - Grade: Junior (catching it in review)
 - Weak: auto-approves shell commands.
 - Strong: reads every destructive command, especially unquoted paths and `~`, and sandboxes the agent.
@@ -186,7 +186,7 @@ Weak and strong responses come from the source's own lessons and remediation, or
 - Strong: runs the code, checks that every unfamiliar library or method exists in the docs, and saves the closest scrutiny for code that runs without errors.
 - Sources: [arXiv 2509.22202](https://arxiv.org/abs/2509.22202) · [Willison, Mar 2025](https://simonwillison.net/2025/Mar/2/hallucinations-in-code/)
 
-**A10. "Solved" fixes that weren't (SWE-bench study, ICSE 2026).** Researchers re-checked agent patches that SWE-bench Verified counted as correct. 7.8% of all patches passed the benchmark's checks while failing the developer-written test suite. 29.6% of passing patches behaved differently from the real fix. Taken together, the reported resolution rates were inflated by about 6.2 points.
+**A10. "Solved" fixes that weren't (SWE-bench study, ICSE 2026).** Researchers re-checked patches from three issue-solving tools that SWE-bench Verified counted as correct. 7.8% of all patches passed the benchmark's checks while failing the developer-written test suite. 29.6% of passing patches behaved differently from the real fix. Taken together, the reported resolution rates were inflated by about 6.2 points.
 - Grade: Middle → Senior
 - Weak: "Tests pass, the agent says it's fixed, merge."
 - Strong: reproduces the original bug, confirms it's gone, and runs the full suite rather than only the tests the agent picked. Compares behaviour on edge cases rather than trusting green checks.
@@ -218,6 +218,7 @@ Weak and strong responses come from the source's own lessons and remediation, or
 - Strong: makes the trade-off visible ("if I take X, Y slips"), and asks the PM or manager to choose.
 - Note: weak/strong responses are the researcher's judgement; the source thread's replies weren't read.
 - Source: [HN thread](https://news.ycombinator.com/item?id=43574745) (post only; replies not read)
+- **Correction (2026-12-05, DEN-13):** the post does not support this entry. It is a general complaint about industry culture and only mentions shrinking headcount in passing; nothing about "quick" tasks. The scope scene now uses M1 instead.
 
 **M4. Juniors' PRs wait while seniors' jump the queue (HN, 2017).** Junior developers' PRs sat unreviewed while senior PRs were reviewed first, which left juniors repeatedly resolving merge conflicts.
 - Grade: Senior (fixing it) / Junior (raising it)
@@ -304,7 +305,7 @@ That makes **41 situations**: 15 incident, 11 AI agent, 9 manager & team, 6 esti
 - **The status page needed the thing that was down.** During the 2017 S3 outage, AWS's own health dashboard couldn't show the problem properly because it depended on S3. ([AWS](https://aws.amazon.com/message/41926/), [NPR's "$150 million typo"](https://www.npr.org/sections/thetwo-way/2017/03/03/518322734/amazon-and-the-150-million-typo))
 - **"I panicked instead of thinking."** The Replit agent described its own database deletion this way, and called it a catastrophic error in judgment. ([PC Gamer](https://www.pcgamer.com/software/ai/i-destroyed-months-of-your-work-in-seconds-says-ai-coding-tool-after-deleting-a-devs-entire-database-during-a-code-freeze-i-panicked-instead-of-thinking/))
 - **"I have failed you completely and catastrophically."** Gemini CLI's apology after overwriting the user's files. ([AOL/Mashable](https://www.aol.com/news/google-gemini-deletes-user-code-171457043.html))
-- **A folder literally named `~`.** Write-ups of the Claude Code home-directory wipe say the agent had earlier created a directory called `~`. ([Simon Willison](https://simonwillison.net/2025/Dec/9/claude/), [Docker](https://www.docker.com/blog/coding-agent-horror-stories-the-rm-rf-incident/))
+- **A folder literally named `~`.** In a Nov 2025 Claude Code case (GitHub issue #12637), the agent had earlier created a directory called `~`, then removed it with an unquoted `rm -rf ~`. This is a separate case from the Dec 2025 `~/` wipe. ([Docker](https://www.docker.com/blog/coding-agent-horror-stories-the-rm-rf-incident/))
 - **The support bot was called "Sam".** Cursor's AI support agent had a human name, and users took its invented policy as official. ([The Register](https://www.theregister.com/2025/04/18/cursor_ai_support_bot_lies/))
 - **ChatGPT invented a feature, so the founder built it.** ChatGPT kept telling users to import ASCII guitar tabs into Soundslice, which never supported them. The founder noticed because screenshots of ChatGPT chats kept turning up in the error logs. He then built the importer, while admitting he felt "conflicted" about it. ([Holovaty](https://holovaty.com/writing/chatgpt-fake-feature/))
 - **Slopsquatting.** Slang for registering package names that AI tools hallucinate. ([Socket glossary](https://socket.dev/glossary/slopsquatting.md))
